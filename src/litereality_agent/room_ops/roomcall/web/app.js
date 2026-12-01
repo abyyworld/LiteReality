@@ -2456,6 +2456,21 @@ function noteHips(world, image) {
   if (Math.abs((holo.sent?.hip ?? -1) - f.hip) > 0.03 && performance.now() - holo.sentAt > 500) sendFraming();
 }
 
+/** Hands-free grab: raise your right hand above your shoulder for a moment to grab what is at
+ *  the centre of the screen (the crosshair); it then follows your look. Lower the hand to let go. */
+const hand = { up: false, since: 0 };
+function handGrab(image) {
+  const w = image[16], sh = image[12], now = performance.now();
+  const up = (w.visibility ?? 1) > 0.5 && w.y < sh.y - 0.05;
+  if (up !== hand.up) { hand.up = up; hand.since = now; return; }
+  if (now - hand.since < (up ? 400 : 300)) return;
+  if (up && !grab && joined) {
+    const r = canvas.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const hit = pick(cx, cy);
+    if (hit) startGrab(hit, 'hand', cx, cy);
+  } else if (!up && grab?.pointerId === 'hand') endGrab();
+}
+
 /** Where the head is in the cut-out, to everyone (or one peer whose channel just opened). */
 function sendFraming(only) {
   const f = holo.framing;
@@ -2550,6 +2565,7 @@ function onPoseMessage(w, m) {
         image.push({ x: m.image[2 * i], y: m.image[2 * i + 1] });
       }
       noteHips(world, image);
+      handGrab(image);
       const dt = poseTrack.lastAt ? clamp((now - poseTrack.lastAt) / 1000, 1e-3, 0.5) : 1 / POSE_TRACK_HZ;
       poseTrack.lastAt = now;
       try {
