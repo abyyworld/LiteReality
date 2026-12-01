@@ -38,7 +38,8 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 /* ------------------------------------------------------------------ tuning */
 const ROOM_RE = /^[A-Za-z0-9_-]{1,64}$/;
-const EYE = 1.6;                                   // eye height over floor_z, metres
+const PERSON_HEIGHT = 1.75;                         // everyone's standing height, metres
+const EYE = PERSON_HEIGHT - 0.11;                  // eye height over floor_z, metres
 const WALK = 1.4, HURRY = 2.8, TURN = 1.9;         // m/s, m/s, rad/s
 const LOOK_MOUSE = 0.0042, LOOK_TOUCH = 0.0055;    // rad per pixel
 const PITCH_LIMIT = 1.35;
@@ -820,9 +821,17 @@ canvas.addEventListener('pointerdown', (e) => {
 
   if (e.pointerType === 'mouse') {
     if (e.button !== 0) { gesture = 'look'; return; }
+    // First-person look: the mouse turns the view with no button held (Esc frees the mouse).
+    // While locked, the crosshair (screen centre) is what a click grabs.
+    if (document.pointerLockElement === canvas) {
+      const r = canvas.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const hit = pick(cx, cy);
+      if (hit) { gesture = 'grab'; startGrab(hit, e.pointerId, cx, cy); } else gesture = 'locked';
+      return;
+    }
     const hit = pick(e.clientX, e.clientY);
     if (hit) { gesture = 'grab'; startGrab(hit, e.pointerId, e.clientX, e.clientY); }
-    else { gesture = 'look'; canvas.classList.add('looking'); }
+    else { gesture = 'look'; canvas.classList.add('looking'); canvas.requestPointerLock?.()?.catch?.(() => {}); }
     return;
   }
   // touch / pen
@@ -852,6 +861,7 @@ canvas.addEventListener('pointermove', (e) => {
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   p.x = e.clientX; p.y = e.clientY;
   if (gesture === 'pending' && Math.hypot(p.x - p.sx, p.y - p.sy) > TAP_SLOP) { clearTimeout(holdTimer); gesture = 'look'; }
+  if (document.pointerLockElement === canvas) return;           // the lock handler below looks
   if (gesture === 'look') look(dx, dy, p.type);
   else if (gesture === 'grab') {
     if (grab && e.pointerId === grab.pointerId) { grab.x = e.clientX; grab.y = e.clientY; }
@@ -871,6 +881,12 @@ function pointerEnd(e) {
   else if (gesture === 'walk2' || gesture === 'grab') gesture = 'none';   // wait for all fingers up
 }
 canvas.addEventListener('pointerup', pointerEnd);
+document.addEventListener('mousemove', (e) => {
+  if (document.pointerLockElement === canvas && joined) look(e.movementX, e.movementY, 'mouse');
+});
+document.addEventListener('pointerlockchange', () => {
+  canvas.classList.toggle('locked', document.pointerLockElement === canvas);
+});
 canvas.addEventListener('pointercancel', pointerEnd);
 canvas.addEventListener('lostpointercapture', pointerEnd);
 canvas.addEventListener('pointerleave', () => { if (!grab) setHover(null); });

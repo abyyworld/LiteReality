@@ -310,3 +310,8 @@ select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){
   *{transition:none!important;animation:none!important}
 }
+
+/* first-person look: a crosshair while the mouse is locked to the room */
+canvas.locked { cursor: none; }
+body:has(canvas.locked)::after { content: ''; position: fixed; left: 50%; top: 50%; width: 6px; height: 6px;
+  margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #0008; pointer-events: none; z-index: 5; }
