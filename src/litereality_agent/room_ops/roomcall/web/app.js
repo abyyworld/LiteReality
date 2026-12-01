@@ -60,7 +60,7 @@ const HOLO_W = 320, HOLO_H = 240, HOLO_PACKED = 2.3;
 const HOLO_KBPS = 800;                             // per peer; half the frame is flat grey
 const HOLO_STALE_MS = 140;                         // a mask older than ~2 camera frames no longer fits
 const HOLO_IDLE_MS = 400;                          // how often to look for someone while nobody is in frame
-const HEAD_M = 0.23, EYES_IN_HEAD = 0.45;          // crown to chin, and the eyes' depth into that
+const HEAD_M = 0.23, EYES_IN_HEAD = 0.45, HIP_FROM_CROWN = 0.47 * PERSON_HEIGHT;          // crown to chin, and the eyes' depth into that
 const HAND_SIDE = 0.2, HAND_DROP = 0.45;           // where a grab line starts: their right hand
 // A laptop webcam's usual framing (fractions of the image), until the sender measures its own:
 // head top 15 % down, head 35 % of the height, centred. Life-size, that puts the image top
@@ -1146,7 +1146,10 @@ function easeFraming(peer, dt) {
  *  eyes at the avatar's eye height, the head over the avatar's position, facing you. */
 function placeCut(peer, dt) {
   const av = peer.avatar, fr = easeFraming(peer, dt);
-  const h = clamp(HEAD_M / fr.head, 0.45, 1.7), w = h * av.aspect;
+  const f = peer.framing || HOLO_FRAMING;
+  // Crown to hips is about 47% of standing height; trust it over the head when the hips are seen.
+  const byHip = f.hip > fr.top + 0.2 ? HIP_FROM_CROWN / (f.hip - fr.top) : 0;
+  const h = clamp(byHip || HEAD_M / fr.head, 0.45, 1.7), w = h * av.aspect;
   const eyes = fr.top + EYES_IN_HEAD * fr.head;   // the eyes' row, as a fraction from the image top
   av.cut.scale.set(w, h, 1);
   av.cut.position.set(clamp((0.5 - fr.cx) * w, -0.25 * w, 0.25 * w), h * (eyes - 0.5), 0);
@@ -2392,10 +2395,22 @@ function tuneSender(sender) {
   } catch { /* closing */ }
 }
 
+/** Where the hips are in the picture (fraction from the top), or -1 when the camera does not see
+ *  them. A low webcam that only sees the top half makes the torso look long next to the head;
+ *  the hips let the receiver size the cut-out by crown-to-hip instead, so the half body floats at
+ *  the right height instead of walking on the floor. */
+function noteHips(world, image) {
+  const f = holo.framing, ok = world[23].visibility > 0.5 && world[24].visibility > 0.5;
+  const y = (image[23].y + image[24].y) / 2;
+  const hip = ok && y > 0.05 && y < 1.02 ? Math.min(y, 1) : -1;
+  if (hip < 0 || !(f.hip >= 0)) f.hip = hip; else f.hip += (hip - f.hip) * 0.3;
+  if (Math.abs((holo.sent?.hip ?? -1) - f.hip) > 0.03 && performance.now() - holo.sentAt > 500) sendFraming();
+}
+
 /** Where the head is in the cut-out, to everyone (or one peer whose channel just opened). */
 function sendFraming(only) {
   const f = holo.framing;
-  const msg = JSON.stringify({ t: 'holo', top: r3(f.top), head: r3(f.head), cx: r3(f.cx) });
+  const msg = JSON.stringify({ t: 'holo', top: r3(f.top), head: r3(f.head), cx: r3(f.cx), hip: r3(f.hip ?? -1) });
   for (const peer of only ? [only] : peers.values()) {
     const dc = peer.rtc?.dc;
     if (dc?.readyState === 'open') { try { dc.send(msg); } catch { /* closing */ } }
@@ -2409,7 +2424,7 @@ function onPeerData(peer, data) {
   try { m = JSON.parse(data); } catch { return; }
   const ok = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
   if (m?.t === 'holo' && ok(m.top, 0, 0.9) && ok(m.head, 0.05, 1) && ok(m.cx, 0, 1)) {
-    peer.framing = { top: m.top, head: m.head, cx: m.cx };
+    peer.framing = { top: m.top, head: m.head, cx: m.cx, hip: ok(m.hip, 0, 1) ? m.hip : -1 };
   }
 }
 
@@ -2428,7 +2443,8 @@ const poseTrack = { state: 'off', worker: null, busy: false, j: null, jAt: 0, fr
                     solver: null, video: null, timer: 0, initTimer: 0, lostAt: 0, lastAt: 0, sent: 0 };
 
 function syncPoseTrack() {
-  const want = !!local.video && (mine.status === 'building' || mine.status === 'ready') && poseTrack.state !== 'failed';
+  // Also for a plain cut-out: its hips size the half body (`noteHips`).
+  const want = !!local.video && poseTrack.state !== 'failed';
   if (want && poseTrack.state === 'off') startPoseTrack();
   else if (!want && (poseTrack.state === 'loading' || poseTrack.state === 'running')) stopPoseTrack('off');
 }
@@ -2484,6 +2500,7 @@ function onPoseMessage(w, m) {
         world.push({ x: m.world[4 * i], y: m.world[4 * i + 1], z: m.world[4 * i + 2], visibility: m.world[4 * i + 3] });
         image.push({ x: m.image[2 * i], y: m.image[2 * i + 1] });
       }
+      noteHips(world, image);
       const dt = poseTrack.lastAt ? clamp((now - poseTrack.lastAt) / 1000, 1e-3, 0.5) : 1 / POSE_TRACK_HZ;
       poseTrack.lastAt = now;
       try {
