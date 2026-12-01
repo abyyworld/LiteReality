@@ -21,14 +21,24 @@ dst = A.voxel(A.core(ours.positions.astype(float), ours.opacities), 0.05)
 src = A.voxel(A.core(lf.positions.astype(float), lf.opacities), 0.03)
 ext = lambda q: np.percentile(q, 98, 0) - np.percentile(q, 2, 0)  # noqa: E731
 M = A.manhattan(src)
-up = M[np.argmin(ext(src @ M.T))]
+# Up: given (--up 0/1/2, a Manhattan axis; the capture was a portrait phone, so SfM's own up
+# can be a wall), else the axis with the most splats packed at its two ends (floor and ceiling).
+# Its sign puts the denser end (the floor, with the furniture) at the bottom.
+import argparse
+ap = argparse.ArgumentParser(); ap.add_argument("--up", type=int, default=-1); arg = ap.parse_args()
+def ends(v):
+    h, _ = np.histogram(src @ v, 60); return h[:6].sum() / h.sum(), h[-6:].sum() / h.sum()
+k = arg.up if arg.up >= 0 else int(np.argmax([sum(ends(m)) for m in M]))
+up = M[k]
+lo_end, hi_end = ends(up)
+if hi_end > lo_end:
+    up = -up
+print("extents", np.round(ext(src @ M.T), 2), "up", np.round(up, 2))
 s0 = ext(dst)[2] / ext(src @ M.T).min()
 # Not the same room as ours (ICP onto it lands upside down): level on its own axes instead.
 # Up's sign: the furniture sits low, so the bulk of the splats is below the room's middle.
 q = src @ up
 lo, hi = np.percentile(q, 2), np.percentile(q, 98)
-if np.median(q) > (lo + hi) / 2:
-    up = -up
 a = np.cross(up, [0, 0, 1.0]); n = np.linalg.norm(a)
 R = Rotation.from_rotvec(a / n * np.arccos(np.clip(up[2], -1, 1))).as_matrix() if n > 1e-6 else np.eye(3)
 s = 2.7 / (hi - lo)                      # floor to ceiling, 2.7 m
