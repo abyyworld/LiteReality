@@ -4232,6 +4232,8 @@ $('joinForm').addEventListener('submit', async (e) => {
   const j = rooms.join;
   rooms.want = j?.tiles && j.choice !== j.current ? j.choice : '';
   joined = true;
+  // The controls, once per browser, so a first-timer knows how to move.
+  try { if (!localStorage.getItem('lr-help-seen')) { localStorage.setItem('lr-help-seen', '1'); togglePanel('help'); } } catch { /* storage blocked */ }
   $('joinError').hidden = true;
   $('joinBtn').disabled = true; $('joinBtn').textContent = 'Joining…';
   // The click is the user gesture browsers want before camera prompts and audio playback.
