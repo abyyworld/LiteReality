@@ -1066,7 +1066,16 @@ function makeAvatar(peer) {
   const cut = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), holoMaterial());
   cut.visible = false;
   const stand = new THREE.Group();
-  stand.add(cut);
+  // Legs for a half-body cut-out (a low webcam sees only the top half): two plain capsules from
+  // the cut-out's bottom edge to the floor, sized in `placeCut`.
+  const legs = new THREE.Group();
+  for (const x of [-0.1, 0.1]) {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 1, 4, 12), skin);
+    leg.position.x = x;
+    legs.add(leg);
+  }
+  legs.visible = false;
+  stand.add(cut, legs);
   const label = labelSprite(peer.name, peer.color);
   label.position.y = LABEL_Y;
   // Draw order stays three's own (renderOrder 0: transparent things back to front, the room's
@@ -1075,7 +1084,7 @@ function makeAvatar(peer) {
   root.add(torso, head, face, stand, label);
   root.visible = false;                           // until their first pose arrives
   scene.add(root);
-  return { root, torso, head, face, screen, cut, stand, label, skin, sw: FACE_H * 4 / 3, sh: FACE_H,
+  return { root, torso, head, face, screen, cut, stand, legs, label, skin, sw: FACE_H * 4 / 3, sh: FACE_H,
            aspect: 4 / 3, fr: { ...HOLO_FRAMING },
            tp: new THREE.Vector3(), yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, has: false,
            joints: null, jointsAt: 0 };            // their tracked upper body ("j"), if sent
@@ -1186,6 +1195,13 @@ function placeCut(peer, dt) {
   av.cut.scale.set(w, h, 1);
   av.cut.position.set(clamp((0.5 - fr.cx) * w, -0.25 * w, 0.25 * w), h * (eyes - 0.5), 0);
   av.label.position.y = av.cut.position.y + h / 2 + 0.08;
+  // Half body: legs from just inside the cut-out's bottom edge down to the floor.
+  const bottom = av.cut.position.y - h / 2 + 0.05, gap = bottom + EYE;
+  av.legs.visible = gap > 0.25;
+  if (av.legs.visible) {
+    av.legs.position.set(av.cut.position.x, bottom - gap / 2, -0.01);
+    av.legs.scale.set(1, gap / 1.15, 1);
+  }
   av.stand.lookAt(camera.position.x, av.root.position.y, camera.position.z);
 }
 
@@ -1206,6 +1222,7 @@ function stepAvatars(dt, realDt = dt) {
     if (bodyShown(peer)) {
       try { stepBody(peer, realDt, t); continue; } catch (err) { sparkFailed(err); }
     }
+    av.legs.visible = false;
     if (av.cut.visible) { placeCut(peer, dt); continue; }
     if (!av.screen.visible) { av.label.position.y = LABEL_Y; continue; }
     // Grow with distance (constant on-screen size from 1.5 m to ~4 m) so a face stays a face
