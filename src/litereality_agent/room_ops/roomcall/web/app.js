@@ -693,6 +693,37 @@ function stepWalker(dt) {
   clampWalker(dt);
   camera.position.copy(walker.pos);
   camera.rotation.set(walker.pitch, walker.yaw - Math.PI / 2, 0);
+  placeThirdPerson();
+}
+
+/* Third person (V): the camera rides 2 m behind and a little above my eyes, looking where I look,
+ * and a plain stand-in of me (capsule and head, my colour) stands at my eyes. The mouse still
+ * looks with no button held (pointer lock), so it plays like a third-person shooter. */
+const third = { on: false, me: null };
+const THIRD_BACK = 2.0, THIRD_UP = 0.35;
+function makeSelf() {
+  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(me.color || '#888888'), roughness: 0.55 });
+  const root = new THREE.Group();
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.9, 6, 18), mat);
+  torso.position.y = -0.9;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.165, 28, 18), mat);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.04),
+    new THREE.MeshStandardMaterial({ color: 0x1d232a, roughness: 0.3 }));
+  visor.position.set(0, 0.02, -0.155);
+  head.add(visor);
+  root.add(torso, head);
+  scene.add(root);
+  return root;
+}
+function placeThirdPerson() {
+  if (!third.on) { if (third.me) third.me.visible = false; return; }
+  third.me ||= makeSelf();
+  third.me.visible = true;
+  third.me.position.copy(walker.pos);
+  third.me.rotation.y = walker.yaw - Math.PI / 2;
+  const back = new THREE.Vector3(0, 0, 1).applyEuler(camera.rotation).multiplyScalar(THIRD_BACK);
+  camera.position.add(back);
+  camera.position.y += THIRD_UP;
 }
 
 addEventListener('keydown', (e) => {
@@ -701,6 +732,7 @@ addEventListener('keydown', (e) => {
   if (!joined) return;
   // Once per press: a held key repeats, and every repeat would flip the room again.
   if (e.code === 'KeyP' && photo.room) { if (!e.repeat) togglePhoto(); return; }
+  if (e.code === 'KeyV') { if (!e.repeat) third.on = !third.on; return; }
   keys.add(e.code);
   if (e.code.startsWith('Arrow')) e.preventDefault();
 });
