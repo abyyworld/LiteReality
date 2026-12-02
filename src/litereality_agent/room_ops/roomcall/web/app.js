@@ -1225,10 +1225,10 @@ function stepAvatars(dt, realDt = dt) {
     av.pitch += (av.tpitch - av.pitch) * a;
     av.root.rotation.y = av.yaw - Math.PI / 2;
     av.head.rotation.x = clamp(av.pitch, -PITCH_LIMIT, PITCH_LIMIT) * 0.7;
+    av.legs.visible = false;                       // a cut-out's stand-in legs; never under a body
     if (bodyShown(peer)) {
       try { stepBody(peer, realDt, t); continue; } catch (err) { sparkFailed(err); }
     }
-    av.legs.visible = false;
     if (av.cut.visible) { placeCut(peer, dt); continue; }
     if (!av.screen.visible) { av.label.position.y = LABEL_Y; continue; }
     // Grow with distance (constant on-screen size from 1.5 m to ~4 m) so a face stays a face
@@ -1611,7 +1611,7 @@ async function loadBody(peer, url, kind) {
       if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
       const buf = await res.arrayBuffer();
       if (gen !== b.gen || peers.get(peer.id) !== peer) return;
-      installBody(peer, mod, parseAvatar(buf));
+      installBody(peer, mod, fitHeight(parseAvatar(buf)));
       Object.assign(b, { url, kind: String(kind || ''), pending: null });
       return;
     } catch (err) {
@@ -1625,6 +1625,19 @@ async function loadBody(peer, url, kind) {
       return;
     }
   }
+}
+
+/** Every body stands PERSON_HEIGHT tall, the height the camera's eyes are at too: one photo (a
+ *  webcam that sees head and shoulders) says nothing about how tall someone really is, and a model
+ *  that guesses 1.62 m or 1.95 m would make people look past each other. The body is scaled about
+ *  its canonical origin (splat centres, splat sizes, rest joints and floor together), so the gait
+ *  still puts its soles on the floor (`Gait` reads the scaled rest and floor). */
+function fitHeight(av) {
+  const h = av.height > 0.5 ? av.height : NaN, k = PERSON_HEIGHT / h;
+  if (!Number.isFinite(k) || Math.abs(k - 1) < 1e-3) return av;
+  for (const a of [av.positions, av.scales, av.rest]) for (let i = 0; i < a.length; i++) a[i] *= k;
+  av.floorY *= k; av.height = PERSON_HEIGHT; av.fitScale = k;
+  return av;
 }
 
 /** One SplatMesh of the splats `idx` (a subset of a prefix of the file), skinned. */
@@ -2537,6 +2550,7 @@ function syncPoseTrack() {
   // Also for a plain cut-out: its hips size the half body (`noteHips`).
   const want = !!local.video && poseTrack.state !== 'failed';
   if (want && poseTrack.state === 'off') startPoseTrack();
+  if (want) maybeAutoBody();
   else if (!want && (poseTrack.state === 'loading' || poseTrack.state === 'running')) stopPoseTrack('off');
 }
 
@@ -2593,6 +2607,7 @@ function onPoseMessage(w, m) {
       }
       noteHips(world, image);
       moveHands(world, image);
+      autoBodyFrame(world, image, now);
       const dt = poseTrack.lastAt ? clamp((now - poseTrack.lastAt) / 1000, 1e-3, 0.5) : 1 / POSE_TRACK_HZ;
       poseTrack.lastAt = now;
       try {
@@ -2710,7 +2725,9 @@ function onMyAvatar(info) {
       if (was === 'building') setBodyStatus('');
       // The body this tab had is gone (the server restarted, or it was kept too long unclaimed):
       // offer a new one as on a first visit, or say so when it went during the call.
-      if (claim === 'join' && !bodySkipped() && $('bodyPanel').hidden && !capture) openBodyPanel();
+      if (claim === 'join' && !bodySkipped() && $('bodyPanel').hidden && !capture) {
+        if (local.video) { syncBodyUi(); maybeAutoBody(); } else openBodyPanel();
+      }
       else if (claim === 'reconnect') toast('Your full body was not kept by the server — press Body to make a new one');
       break;
     default: return;
@@ -2859,6 +2876,75 @@ $('bodySkipBtn').addEventListener('click', () => {
   closeBodyPanel();
 });
 $('bodyCancelBtn').addEventListener('click', () => { if (capture) capture.cancelled = true; });
+
+/* ------------------------------------------------------------------ making my body: by itself, from one frame */
+// With my camera on and no body yet, the room makes one without being asked: it watches my pose
+// tracker for a good frame (face and both shoulders clearly in view, facing the camera, held still
+// for a moment), takes that frame at the camera's best resolution and sends it as one photo. The
+// GPU model (LHM++) makes the whole person from it, legs included when the camera sees only the
+// top half. The turnaround and photos in the Body panel stay, for a better body; Skip there turns
+// this off. If no good frame comes in AUTO_BODY.waitMs, the panel opens as before.
+const AUTO_BODY = { waitMs: 30000, steadyMs: 800, minShoulders: 0.16, vis: 0.65, grabWaitMs: 1500 };
+const autoBody = { state: 'idle', since: 0, okSince: 0 };   // idle | watching | grabbing | done
+
+/** Start watching for a good frame, if I could get a body that way and have none coming. */
+function maybeAutoBody() {
+  if (autoBody.state !== 'idle' || !joined || !mine.enabled || !local.video || capture || mine.busy) return;
+  if (mine.status !== 'none' || mine.claim || session.get('rc.avatar') || bodySkipped()) return;
+  Object.assign(autoBody, { state: 'watching', since: performance.now(), okSince: 0 });
+  toast('Making your 3D body from your camera: look at the camera for a moment');
+  setBodyStatus('Waiting for a clear view of you to make your body…');
+}
+
+/** Each pose result while watching: is this a frame worth building from? */
+function autoBodyFrame(world, image, now) {
+  if (autoBody.state !== 'watching') return;
+  if (!local.video || bodySkipped() || mine.status !== 'none' || mine.busy || capture) { autoBody.state = 'done'; return; }
+  if (now - autoBody.since > AUTO_BODY.waitMs) {
+    autoBody.state = 'done';
+    setBodyStatus('');
+    if ($('bodyPanel').hidden) openBodyPanel();
+    return;
+  }
+  const v = (i) => (world[i]?.visibility ?? 0) > AUTO_BODY.vis;
+  const nose = image[0], ls = image[11], rs = image[12];
+  const span = Math.abs(ls.x - rs.x);
+  const facing = nose.x > Math.min(ls.x, rs.x) && nose.x < Math.max(ls.x, rs.x);
+  const level = Math.abs(ls.y - rs.y) < 0.35 * span;
+  const inFrame = nose.y > 0.12 && nose.y < 0.75 && Math.min(ls.x, rs.x) > 0.02 && Math.max(ls.x, rs.x) < 0.98;
+  const good = [0, 2, 5, 11, 12].every(v) && span > AUTO_BODY.minShoulders && facing && level && inFrame;
+  if (!good) { autoBody.okSince = 0; return; }
+  autoBody.okSince ||= now;
+  if (now - autoBody.okSince >= AUTO_BODY.steadyMs) grabAutoBody();
+}
+
+/** The frame, at up to 720p (the call's own 320x240 would leave the face a few pixels), then the
+ *  camera back to VIDEO whatever happens; then the usual upload as one photo. */
+async function grabAutoBody() {
+  autoBody.state = 'grabbing';
+  const track = local.video, video = poseTrack.video;
+  let image = null;
+  try {
+    if (!track || !video) throw new Error('the camera is off');
+    const before = video.videoWidth;
+    try { await track.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 } }); } catch { /* keeps what it has */ }
+    const t0 = performance.now();
+    while (video.videoWidth === before && performance.now() - t0 < AUTO_BODY.grabWaitMs) await sleep(100);
+    await sleep(250);                              // a frame or two at the new size, exposure settled
+    image = await frameJpeg(video, video.videoWidth, video.videoHeight);
+  } catch (err) {
+    console.info('automatic body: no frame', err?.message || err);
+  } finally {
+    try { await track?.applyConstraints(VIDEO); } catch { /* the track may be gone */ }
+  }
+  if (!image || mine.status !== 'none' || mine.busy || bodySkipped()) { autoBody.state = image ? 'done' : 'idle'; return; }
+  mine.busy = true; syncBodyUi();
+  try {
+    const ok = await uploadBody('photo', [image]);
+    autoBody.state = 'done';
+    if (!ok && $('bodyPanel').hidden) openBodyPanel();
+  } finally { mine.busy = false; syncBodyUi(); }
+}
 
 /* ------------------------------------------------------------------ adding a room: a scan, sent into the call */
 // Someone who has just scanned a room with the LiteReality Scanner app sends it straight into the
@@ -4279,7 +4365,9 @@ function enterRoom() {
   syncMediaButtons();
   canvas.focus({ preventScroll: true });
   // A full body first (help follows when that panel is closed), unless there is nothing to ask.
-  if (mine.enabled && mine.status === 'none' && !session.get('rc.avatar') && !bodySkipped()) openBodyPanel();
+  if (mine.enabled && mine.status === 'none' && !session.get('rc.avatar') && !bodySkipped()) {
+    if (local.video) maybeAutoBody(); else openBodyPanel();
+  }
   else if (!store.get('helpSeen', false)) { togglePanel('help', true); store.set('helpSeen', true); }
   roomsHint();
   renderScanCard();

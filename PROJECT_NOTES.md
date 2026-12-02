@@ -97,6 +97,10 @@ physics-perception project.
   - Upper body: driven live by MediaPipe pose from the sender's webcam.
   - Legs: procedural.
   - Face: the live hologram, on the body's head.
+  - Automatic (2026-12-02): with the camera on and no body, the page picks a clear frame from its
+    pose tracker and sends it as one photo; LHM++ makes the whole person, legs included, from a
+    head-and-shoulders webcam frame. Every body is scaled to 1.75 m in the browser
+    (results/avatars/).
 
   Tested end to end with stand-in bodies in headless browsers. The LHM++ GPU path now runs
   (2026-11-13): LHM++'s four sample views became a 120k-splat, 1.81 m body in 4.1 s of
