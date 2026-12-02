@@ -269,12 +269,12 @@ class RoomSim:
             anchor = d.xpos[b] + rot @ local
             mujoco.mj_jac(m, d, self._jacp, self._jacr, anchor, b)
             jn = (n @ self._jacp).reshape(1, -1)             # the point's speed along n, per qvel
-            dv = speed - float(jn @ d.qvel)
+            dv = speed - float((jn @ d.qvel).item())
             if dv <= 0:
                 return False
             minv_jt = np.zeros((1, m.nv))
             mujoco.mj_solveM(m, d, minv_jt, jn)
-            k = float(jn @ minv_jt.T)                        # 1 / effective mass along n
+            k = float((jn @ minv_jt.T).item())               # 1 / effective mass along n
             if not (k > 1e-9 and math.isfinite(k)):
                 return False
             mass = float(m.body_subtreemass[driver])
