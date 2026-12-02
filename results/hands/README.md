@@ -23,4 +23,8 @@ webcam to measure its cost. `demo_1_hover.jpg` (open hand on a chair, chair glow
 `demo_2_grab.jpg` (fist: grabbed), `demo_3_carry.jpg` (carried up, right and nearer),
 `demo_5_thrown.jpg` (opened while moving: thrown ~2.4 m), `demo_4_push.jpg` (open palm pushed
 into the other chair: knocked over), `demo_6_cabinet_door.jpg` (grabbed and pulled open).
+On the live site's "big cubicle room" (photoreal, after deploy, same synthetic hands):
+`cubicle_1_hover.jpg`, `cubicle_2_grab.jpg`, `cubicle_3_carry.jpg` (office chair lifted and carried
+toward me), `cubicle_4_pushed.jpg` (the other chair shoved 25 cm by an open palm). The first live
+push failed (numpy 2 in the container); fixed and redeployed.
 Not checked: real hands in front of a real webcam (depth gains are guesses to tune).
