@@ -105,6 +105,11 @@
 
 <!-- ------------------------------------------------------------ in-room HUD -->
 <div id="hud" class="hud" hidden>
+  <form id="actForm" class="act-bar" autocomplete="off" title="Ask your avatar to do something in this room">
+    <input id="actInput" type="text" maxlength="200" placeholder="Ask your avatar: sit down, go to the door, wave…" aria-label="Avatar action">
+    <button class="btn tool" id="actMic" type="button" title="Say it" hidden>Say</button>
+    <span id="actNow" class="act-now" aria-live="polite"></span>
+  </form>
   <div class="hud-top">
     <div class="chip room-chip">
       <span class="status-dot" id="statusDot" aria-hidden="true"></span>

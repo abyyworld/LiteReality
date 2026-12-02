@@ -108,11 +108,12 @@ from pathlib import Path
 from typing import Any
 
 import mujoco
+import numpy as np
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 from starlette.websockets import WebSocketDisconnect
 
-from litereality_agent.room_ops.roomcall import DEFAULT_PORT, add_arguments
+from litereality_agent.room_ops.roomcall import DEFAULT_PORT, actions, add_arguments
 from litereality_agent.room_ops.roomcall import avatars as bodies
 from litereality_agent.room_ops.roomcall import scans as scanning
 from litereality_agent.room_ops.roomcall.avatars import (
@@ -803,6 +804,9 @@ class Peer:
     joints: list[int] | None = None  # the tracked upper body ("j"), while the sender tracks it
     face: str | None = None          # its latest 52 face weights ("face" message), base64
     face_at: float = 0.0
+    action: dict | None = None       # its avatar's current action ("actions" in state frames)
+    gesture: dict | None = None      # a wave / point on top of it, for a few seconds
+    auto_seated: bool = False        # that action is a sit its posture started (standing ends it)
     # This connection's upload key (in its welcome): POST /avatar must name it.
     key: str = field(default_factory=lambda: secrets.token_hex(16))
     avatar_id: str | None = None     # its body (`AvatarService` keeps these two)
@@ -1858,6 +1862,10 @@ class RoomHub:
             if isinstance(body, int) and not isinstance(body, bool) and point is not None \
                     and vel is not None:
                 room.command("push", peer.id, body, point, vel)
+        elif kind == "act":
+            self._act(room, peer, message)
+        elif kind == "posture":
+            self._posture(room, peer, message.get("seated"))
         elif kind == "release":
             room.command("release", peer.id)
         elif kind == "reset":
@@ -1883,6 +1891,89 @@ class RoomHub:
                 target.push(dumps({"t": "rtc", "from": peer.id, "data": message["data"]}))
         # "hello" after joining, and unknown kinds, are ignored: names are fixed at join so every
         # client's peer list stays consistent without a rename message.
+
+    # -- avatar actions (AvatarPilot-style retargeting, see actions.py) -----------------------
+
+    def _objects(self, room: Room) -> dict:
+        sim = room._sim
+        if sim is None:
+            return {}
+        with sim._lock:
+            return actions.objects(sim.model, sim.data)
+
+    def _taken(self, room: Room, peer: Peer) -> set[str]:
+        return {p.action["o"] for p in room.peers.values()
+                if p is not peer and p.action and p.action.get("k") == "sit" and "o" in p.action}
+
+    def _apply_action(self, room: Room, peer: Peer, req: dict | None, *, auto: bool = False) -> None:
+        if req is None:
+            peer.push(dumps({"t": "act", "ok": False, "why": "I did not understand that"}))
+            return
+        origin = np.array(peer.pose[:3] if peer.pose else [0.0, 0.0, 1.6])
+        a = actions.resolve(req, self._objects(room), origin, self._taken(room, peer))
+        if isinstance(a, str):
+            peer.push(dumps({"t": "act", "ok": False, "why": a}))
+            return
+        if a["k"] in ("wave", "point"):              # a gesture: the avatar stays where it is
+            peer.gesture = {**a, "_until": time.monotonic() + a.get("dur", 4.0) + 0.5}
+        else:
+            peer.action = None if a["k"] == "stop" else a
+            peer.gesture = None
+            peer.auto_seated = auto and a["k"] == "sit"
+        peer.push(dumps({"t": "act", "ok": True, "what": actions.describe(a), "llm": bool(req.get("llm"))}))
+
+    def _act(self, room: Room, peer: Peer, message: dict) -> None:
+        text = message.get("text")
+        if isinstance(text, str) and text.strip():
+            names = list(self._objects(room))
+
+            async def run() -> None:
+                req = await asyncio.to_thread(actions.parse, text[:300], names)
+                if room.peers.get(peer.id) is peer:
+                    self._apply_action(room, peer, req)
+            asyncio.get_running_loop().create_task(run())
+        elif message.get("kind") in actions.KINDS:
+            req = {k: message.get(k) for k in ("kind", "target", "near")}
+            self._apply_action(room, peer, req)
+
+    def _posture(self, room: Room, peer: Peer, seated) -> None:
+        """The sender's own pose tracker says they sat down / stood up: sit their avatar on the
+        nearest free chair, or stand it up (only a sit the posture started)."""
+        if seated is True and peer.action is None:
+            self._apply_action(room, peer, {"kind": "sit", "target": "chair"}, auto=True)
+        elif seated is False and peer.action and peer.action.get("k") == "sit":
+            peer.action, peer.auto_seated = None, False
+
+    def _actions_frame(self, room: Room, sim) -> dict:
+        """Each peer's action for the state frame. Ends a placed action when the sender walked
+        themselves away, and keeps a seat on its chair if someone moved the chair."""
+        out, objs = {}, None
+        for p in room.peers.values():
+            if p.gesture and time.monotonic() > p.gesture["_until"]:
+                p.gesture = None
+            g = {k: v for k, v in p.gesture.items() if not k.startswith("_")} if p.gesture else None
+            a = p.action
+            if not a:
+                if g:
+                    out[p.id] = {"k": "none", "g": g}
+                continue
+            if p.pose and a.get("k") in ("sit", "goto", "lean") and \
+                    math.dist(p.pose[:2], a["from"][:2]) > actions.MOVED_AWAY_M:
+                p.action = None
+                continue
+            if a.get("k") == "sit" and time.monotonic() - a.get("_seen", 0.0) > 0.5:
+                if objs is None:
+                    with sim._lock:
+                        objs = actions.objects(sim.model, sim.data)
+                ch = objs.get(a["o"])
+                if ch is None or "seat" not in ch:
+                    p.action = None
+                    continue
+                a.update(actions.seat_fields(ch), _seen=time.monotonic())
+            out[p.id] = {k: v for k, v in a.items() if not k.startswith("_")}
+            if g:
+                out[p.id]["g"] = g
+        return out
 
     # -- physics --------------------------------------------------------------------------------
 
@@ -1946,6 +2037,9 @@ class RoomHub:
                      if p.face and time.monotonic() - p.face_at < FACE_HOLD}
             if faces:
                 frame["faces"] = faces
+            acts = self._actions_frame(room, sim)
+            if acts:
+                frame["actions"] = acts
             try:
                 text = dumps(frame)
             except ValueError:  # non-finite pose: the sim blew up — never broadcast NaN
@@ -2057,6 +2151,10 @@ def create_app(scene_xml: Path | None = None, *, model: mujoco.MjModel | None = 
     @app.get("/hand_worker.js")
     async def hand_worker_js() -> Response:
         return file_response("hand_worker.js", JS)
+
+    @app.get("/pilot.js")
+    async def pilot_js() -> Response:
+        return file_response("pilot.js", JS)
 
     @app.get("/lamhead.js")
     async def lamhead_js() -> Response:

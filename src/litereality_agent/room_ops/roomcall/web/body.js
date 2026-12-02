@@ -493,38 +493,43 @@ export class Gait {
     // Legs: two-bone IK, knee toward the facing direction.
     const local = { 0: Gp };
     for (const i of [0, 1]) {
-      const [jH, jK, jA] = i === 0 ? [1, 4, 7] : [2, 5, 8];
-      const H = add(pelvis, qRot(Gp, sub(this.J0[jH], this.J0[0])));
-      const A = this.ankleTarget(i, yaw, fwd);
-      const D = sub(A, H), d = clamp(len(D), 0.05, 0.999 * this.leg), Dn = norm(D);
-      const cosA = clamp((this.L1 ** 2 + d * d - this.L2 ** 2) / (2 * this.L1 * d), -1, 1);
-      const pole = norm(add(fwd, scale(qRot(qAxisAngle(Y, yaw), [i === 0 ? 1 : -1, 0, 0]), 0.1)));
-      const pp = norm(sub(pole, scale(Dn, dot(pole, Dn))));
-      const thigh = add(scale(Dn, cosA), scale(pp, Math.sqrt(1 - cosA * cosA)));
-      const knee = add(H, scale(thigh, this.L1));
-      const shin = norm(sub(add(H, scale(Dn, d)), knee));
-      // Hip local: swing rest thigh onto the thigh, twist so the knee hinge (+x at rest) is normal to the leg plane.
-      const t = this.restThigh[i], hRest = [1, 0, 0];
-      const dl = qRot(qInv(Gp), thigh), nl = norm(qRot(qInv(Gp), cross(pp, thigh)));
-      const s = qFromTo(t, dl), hs = qRot(s, hRest);
-      const tau = Math.atan2(dot(dl, cross(hs, nl)), dot(hs, nl));
-      local[jH] = qMul(qAxisAngle(dl, tau), s);
-      const Gh = qMul(Gp, local[jH]);
-      const sl = qRot(qInv(Gh), shin), tk = this.restShin[i];
-      // Knee: the hinge angle, plus the tiny off-hinge swing that the zero pose's own knee/ankle
-      // offsets need for the ankle to land exactly (else a planted foot floats ~1 cm).
-      local[jK] = qClampAngle(qFromTo(tk, sl), 2.4);
       // Ankle: foot flat (slight toe-out) in stance; toes down at lift-off, up before heel strike.
       const f = this.feet[i];
       const toesDown = f.toesUp > 0 ? 0 : Math.asin(clamp((f.heel || 0) / 0.14, 0, 0.9));          // heel-off about the toes (0.14 m ahead)
       const pitch = toesDown - 0.25 * Math.max(f.toesUp || 0, f.u > 0.75 ? (f.u - 0.75) / 0.25 : 0);  // toes up for heel strike
       const Gfoot = qMul(qAxisAngle(Y, yaw - (i === 0 ? -1 : 1) * 0.1), qAxisAngle([1, 0, 0], pitch));
-      local[jA] = qMul(qInv(qMul(Gh, local[jK])), Gfoot);
-      local[jA === 7 ? 10 : 11] = QI();
+      this.legIK(local, pelvis, Gp, yaw, fwd, i, this.ankleTarget(i, yaw, fwd), Gfoot);
     }
     // Keep the chest pointing where the body faces: undo the pelvis' own sway in spine1.
     local.spineCounter = qMul(qInv(Gp), qAxisAngle(Y, yaw));
     return { pelvis, local, g, speed: this.speed, phase: this.phase };
+  }
+
+  /** Two-bone IK of leg i (0 left): hip, knee and ankle local rotations into `local` so the ankle
+   *  joint is on A (world) with the knee toward `fwd`, and the foot's world rotation is Gfoot. */
+  legIK(local, pelvis, Gp, yaw, fwd, i, A, Gfoot, kneeUp = 0) {
+    const [jH, jK, jA] = i === 0 ? [1, 4, 7] : [2, 5, 8];
+    const H = add(pelvis, qRot(Gp, sub(this.J0[jH], this.J0[0])));
+    const D = sub(A, H), d = clamp(len(D), 0.05, 0.999 * this.leg), Dn = norm(D);
+    const cosA = clamp((this.L1 ** 2 + d * d - this.L2 ** 2) / (2 * this.L1 * d), -1, 1);
+    const pole = norm(add(add(fwd, [0, kneeUp, 0]), scale(qRot(qAxisAngle(Y, yaw), [i === 0 ? 1 : -1, 0, 0]), 0.1)));
+    const pp = norm(sub(pole, scale(Dn, dot(pole, Dn))));
+    const thigh = add(scale(Dn, cosA), scale(pp, Math.sqrt(1 - cosA * cosA)));
+    const knee = add(H, scale(thigh, this.L1));
+    const shin = norm(sub(add(H, scale(Dn, d)), knee));
+    // Hip local: swing rest thigh onto the thigh, twist so the knee hinge (+x at rest) is normal to the leg plane.
+    const t = this.restThigh[i], hRest = [1, 0, 0];
+    const dl = qRot(qInv(Gp), thigh), nl = norm(qRot(qInv(Gp), cross(pp, thigh)));
+    const s = qFromTo(t, dl), hs = qRot(s, hRest);
+    const tau = Math.atan2(dot(dl, cross(hs, nl)), dot(hs, nl));
+    local[jH] = qMul(qAxisAngle(dl, tau), s);
+    const Gh = qMul(Gp, local[jH]);
+    const sl = qRot(qInv(Gh), shin), tk = this.restShin[i];
+    // Knee: the hinge angle, plus the tiny off-hinge swing that the zero pose's own knee/ankle
+    // offsets need for the ankle to land exactly (else a planted foot floats ~1 cm).
+    local[jK] = qClampAngle(qFromTo(tk, sl), 2.4);
+    local[jA] = qMul(qInv(qMul(Gh, local[jK])), Gfoot);
+    local[jA === 7 ? 10 : 11] = QI();
   }
 
   ankleTarget(i, yaw, fwd) {

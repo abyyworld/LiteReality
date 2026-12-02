@@ -27,6 +27,7 @@ import {
   parseAvatar, headMask, poseSkeleton, UpperBodySolver, packJoints, unpackJoints, Gait, SENT,
   relaxedUpperBody, assembleLocal, qSlerp, qRot, smoothstep, QI,
 } from './body.js';
+import { Pilot, actionToThree } from './pilot.js';
 import { createMeetings } from './meetings.js';
 import { ARKIT, parseLamh, makeLamMesh, deformLam, arkitFromMediapipe, encodeFace, decodeFace } from './lamhead.js';
 
@@ -1648,6 +1649,13 @@ if (params.get('debug') === '1') {
       attached: [...photo.bodies].filter(([, m]) => m.parent && m.parent !== world).map(([n]) => n),
       backdrop: depthCut.visible, capture: photo.capture?.length ?? 0, walkZone: !walker.free,
     }),
+    pilots: () => [...peers.values()].map((p) => {
+      const sk = p.body?.skel, pl = sk?.pilot, o = sk?.out;
+      return { id: p.id, name: p.name, state: p.body?.state, action: p.action, sitW: pl?.sitW, leanW: pl?.leanW, gestW: pl?.gestW,
+               pos: pl?.pos, pelvis: o ? [o.p[0], o.p[1], o.p[2]] : null,
+               ankles: o ? [[o.p[21], o.p[22], o.p[23]], [o.p[24], o.p[25], o.p[26]]] : null,
+               knees: o ? [[o.p[12], o.p[13], o.p[14]], [o.p[15], o.p[16], o.p[17]]] : null, floorY };
+    }),
     bodies: () => [...(shown?.bodies.values() || [])].map((b) => ({
       id: b.id, name: b.name, p: b.node.position.toArray() })),   // nodes live in the MuJoCo frame
     look(from, at) {
@@ -1919,7 +1927,7 @@ function installBody(peer, SPARK, av) {
   let crown = -Infinity;
   for (const i of headIdx) crown = Math.max(crown, av.positions[3 * i + 1]);
   const crownOverEyes = crown - (rows[15][1] + eyeOff[1]);
-  b.skel = { J, parents: av.parents, rest: av.rest, floorY: av.floorY, eyeOff, upper, out: null, crownOverEyes,
+  b.skel = { J, parents: av.parents, rest: av.rest, floorY: av.floorY, eyeOff, upper, out: null, crownOverEyes, rows, pilot: new Pilot(),
              gait: new Gait({ J0: rows, ankleHeight: rows[7][1] - av.floorY }), g: null };
   b.meshes = meshes;
   if (b.lam) b.lam.k = 0;                         // re-fit the head to this body
@@ -1986,13 +1994,22 @@ function setFaceMode(peer, on) {
  *  both meshes; then the live face and the name tag on it. */
 function stepBody(peer, dt, t) {
   const av = peer.avatar, b = peer.body, sk = b.skel;
-  const yaw = av.yaw + Math.PI / 2;                // three rotation about +Y; the body faces +Z
-  const g = sk.gait.update(dt, [av.root.position.x, floorY, av.root.position.z], yaw, t);
+  // AvatarPilot (pilot.js): the action's place and pose, blended with the one-to-one tracking.
+  const pl = sk.pilot;
+  const pr = pl.update(dt, [av.root.position.x, floorY, av.root.position.z], av.yaw + Math.PI / 2,
+                       actionToThree(peer.action), t);
+  const yaw = pr.yaw;                              // three rotation about +Y; the body faces +Z
+  const g = pl.seat(sk.gait, sk.gait.update(dt, pr.root, yaw, t), yaw);
   const target = (av.joints && unpackJoints(av.joints)) || relaxedUpperBody(av.pitch);
   const k = smooth(UPPER_SMOOTH, dt);
   for (const j of SENT) sk.upper[j] = qSlerp(sk.upper[j], target[j] || QI(), k);
   const local = assembleLocal(g.local, sk.upper, sk.J);
+  pl.pose(local, t, g.lean || 0);
   sk.out = poseSkeleton(sk.parents, sk.rest, local, g.pelvis, sk.out);
+  if (pl.aiming()) {
+    pl.aim(local, sk.out, sk.rows, yaw);
+    sk.out = poseSkeleton(sk.parents, sk.rest, local, g.pelvis, sk.out);
+  }
   sk.g = g;
   const { q, v } = bodyTmp, out = sk.out;
   for (const m of [b.meshes.body, b.meshes.head]) {
@@ -2088,6 +2105,74 @@ function faceBlocked(peer, eyes) {
   return b.blocked;
 }
 
+
+/* ------------------------------------------------------------------ avatar actions (pilot.js) */
+// Typed or spoken prompts ("sit on the chair by the window", "go to the door", "wave") go to the
+// server, which turns them into one action on this room's objects (Claude when it has a key,
+// keywords otherwise); everyone's state frames then carry it and every browser plays it.
+let myActionKey = '';
+function showMyAction(a) {
+  if (a && a.g) a = a.g;                           // a wave / point shows over the place action
+  if (a && a.k === 'none') a = null;
+  const key = a ? `${a.k}:${a.o || ''}` : '';
+  if (key === myActionKey) return;
+  myActionKey = key;
+  const el = $('actNow');
+  if (el) el.textContent = a ? ({ sit: `Sitting on ${a.o}`, goto: `Going to ${a.o}`, lean: `Leaning on ${a.o}`,
+                                    point: `Pointing at ${a.o}`, wave: 'Waving' }[a.k] || a.k) : '';
+}
+$('actForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = $('actInput').value.trim();
+  if (!text) return;
+  send({ t: 'act', text });
+  $('actInput').value = '';
+  $('actInput').blur();
+});
+{
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mic = $('actMic');
+  if (SR && mic) {
+    mic.hidden = false;
+    mic.addEventListener('click', () => {
+      const r = new SR();
+      r.lang = navigator.language || 'en-US'; r.interimResults = false; r.maxAlternatives = 1;
+      r.onresult = (ev) => { const text = ev.results[0]?.[0]?.transcript || ''; if (text) { $('actInput').value = text; send({ t: 'act', text }); } };
+      r.onerror = () => toast('Could not hear that', 'error');
+      try { r.start(); toast('Listening…'); } catch { /* already listening */ }
+    });
+  }
+}
+
+// Posture from my own pose tracker (AvatarPilot: sitting at my desk at home -> my avatar sits on
+// the nearest free chair in the shared room; standing up -> it stands). Seated: the knees as high
+// as the hips (a thigh within ~50 degrees of level), or no hips in view at all (a desk webcam
+// framing head and shoulders). Held for POSTURE_HOLD_MS before it counts.
+const POSTURE_HOLD_MS = 1500;
+const posture = { seated: null, cand: null, since: 0 };
+function notePosture(world, now) {
+  const vis = (i) => (world[i]?.visibility ?? 0) > 0.6;
+  let seated;
+  if (!vis(23) && !vis(24)) seated = vis(11) || vis(12) ? true : null;
+  else {
+    const legs = [[23, 25], [24, 26]].filter(([h, k]) => vis(h) && vis(k));
+    if (!legs.length) seated = true;
+    else {
+      const down = legs.map(([h, k]) => {
+        const dx = world[k].x - world[h].x, dy = world[k].y - world[h].y, dz = world[k].z - world[h].z;
+        return dy / Math.max(1e-3, Math.hypot(dx, dy, dz));   // 1 = thigh straight down (y is down)
+      });
+      seated = Math.max(...down) < 0.65;
+    }
+  }
+  if (seated === null) return;
+  if (seated !== posture.cand) { posture.cand = seated; posture.since = now; }
+  if (seated !== posture.seated && now - posture.since > POSTURE_HOLD_MS && me.id) {
+    posture.seated = seated;
+    send({ t: 'posture', seated });
+  }
+}
+
 /* ------------------------------------------------------------------ state stream */
 let lastStateAt = 0;
 
@@ -2111,6 +2196,9 @@ function onState(m) {
       if (w) { (peer.faceW ||= new Float32Array(w.length)).set(w); peer.faceAt = now; }
     }
   }
+  const acts = m.actions && typeof m.actions === 'object' ? m.actions : {};
+  for (const peer of peers.values()) peer.action = acts[peer.id] || null;
+  showMyAction(acts[me.id] || null);
   for (const [pid, v] of Object.entries(m.avatars || {})) {
     if (pid === me.id || !finite(v) || v.length < 5) continue;
     const peer = peers.get(pid);
@@ -3260,6 +3348,7 @@ function onPoseMessage(w, m) {
         image.push({ x: m.image[2 * i], y: m.image[2 * i + 1] });
       }
       noteHips(world, image);
+      if (!params.has('noposture')) notePosture(world, now);
       noteBodyDepth(world, image);
       autoBodyFrame(world, image, now);
       const dt = poseTrack.lastAt ? clamp((now - poseTrack.lastAt) / 1000, 1e-3, 0.5) : 1 / POSE_TRACK_HZ;
@@ -4901,6 +4990,7 @@ function handle(m) {
       break;
     }
     case 'state': onState(m); break;
+    case 'act': toast(m.ok ? `Your avatar: ${m.what}` : `Cannot do that: ${m.why}`, m.ok ? '' : 'error'); break;
     case 'scan': onScan(m); break;
     case 'splat': if (!m.v || m.v === shown?.v) refreshSplat(); break;
     case 'scene': onScene(m); break;

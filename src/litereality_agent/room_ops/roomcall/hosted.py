@@ -100,6 +100,7 @@ IMAGE_PACKAGES = (
     "networkx==3.6.1",
     "python-fcl==0.7.0.11",
     "fastapi==0.138.2",
+    "anthropic==0.113.0",  # actions.py: prompts -> avatar actions (only with ANTHROPIC_API_KEY)
     "pydantic==2.13.4",
     # the child builds
     "pydantic-settings==2.14.2",
