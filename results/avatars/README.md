@@ -17,3 +17,21 @@ ready in ~15 s on a warm L4 (about 80 s from cold).
   such model uses SMPL-X (non-commercial). LHM++ (already deployed, CC-BY-NC weights, no Sapiens)
   stays the model: research use only, not a product licence.
 - Modal spend for this work: about $0.40.
+
+## Fix: a body sunk into the floor in a scanned room (2026-12-02)
+
+Seen live in "big cubicle room": someone else's body showed as a knee-high figure, legs folded,
+sunk into the floor, their webcam over its chest. Cause: the receiver's gait (`Gait.update` in
+web/body.js) compared the pelvis height over the floor with the ankle target in world Y, so in a
+room whose floor is not at Y = 0 (this one is at -1.27 m) the pelvis was pulled 1.3 m down and the
+legs folded up to reach it. The demo room's floor is at 0, which is why it looked right there.
+Now the ankle is measured from the floor too, and a new floor height resets the feet.
+
+The plain webcam (Hologram off) on a body is now cropped to the head and life-size, its eyes on
+the body's eyes, like the cut-out.
+
+Checked on the live site's "big cubicle room" with this code routed in (Playwright, two headless
+Brave pages; the sender's fake webcam is a public-domain seated portrait at a desk, Grover
+Cleveland, LOC LCCN96525249): `before_sunk.jpg` (old code), `fixed_standing_wide.jpg`,
+`fixed_standing_front.jpg` (pelvis 0.96 m and eyes 1.59 m over the floor, feet on it),
+`fixed_hologram_head.jpg`, `fixed_plain_video_on_head.jpg`.

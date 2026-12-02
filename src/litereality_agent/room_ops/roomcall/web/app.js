@@ -72,7 +72,7 @@ const HOLO_FRAMING = { top: 0.15, head: 0.35, cx: 0.5 };
 const BODY_SPLATS = { desktop: 120000, lowMemory: 40000, software: 2500 };
 const BODY_FADE_S = 0.4, BODY_RETRY_MS = 5000, UPPER_SMOOTH = 12;
 const LABEL_OVER_HEAD = 0.25;                      // name tag over a body's Head joint
-const FACE_SCREEN_H = 0.28, FACE_PUSH = 0.04;      // the live face on a body: size, and toward you
+const FACE_PUSH = 0.04;                            // the live face on a body: toward you
 const FACE_TAU = 0.15;                             // s: the live face eases in and out
 const WALK_RADIUS = 1.0;                           // m from a capture spot, in the photoreal room
 const ZONE_EASE = 5;                               // 1/s: someone far outside the zone glides in
@@ -1540,6 +1540,25 @@ if (params.get('debug') === '1') {
     },
     setPhoto(on) { if (photo.want !== !!on) togglePhoto(); return photoShown(); },
     setWalkZone(on) { walker.free = !on; return !walker.free; },   // look() turns it off
+    // Other people (three world): where each stands and their body's joints; faceThem puts this
+    // camera at eye height `dist` m in front of the first of them, looking at them.
+    people: () => [...peers.values()].map((p) => {
+      const out = p.body?.skel?.out, r = p.avatar.root.position, at = (j) => out && [0, 1, 2].map((c) => out.p[3 * j + c]);
+      return { name: p.name, root: r.toArray(), floorY, body: p.body?.state, faceVis: p.body?.faceVis,
+               cut: p.avatar.cut.visible, screen: p.avatar.screen.visible,
+               video: p.video ? [p.video.videoWidth, p.video.videoHeight, p.video.readyState] : null,
+               pelvis: at(0), head: at(15), ankles: out && [at(7), at(8)] };
+    }),
+    faceThem(dist = 2.2, turn = 0) {              // turn: radians around them from their front
+      const p = [...peers.values()][0];
+      if (!p) return false;
+      const r = p.avatar.root.position, yaw = p.avatar.yaw + Math.PI / 2 + turn;
+      walker.free = true; walker.vel.set(0, 0, 0);
+      walker.pos.set(r.x + Math.sin(yaw) * dist, floorY + EYE, r.z + Math.cos(yaw) * dist);
+      walker.yaw = Math.atan2(-(r.z - walker.pos.z), r.x - walker.pos.x);
+      walker.pitch = 0;
+      return walker.pos.toArray();
+    },
   };
 }
 
@@ -1741,6 +1760,7 @@ function setFaceMode(peer, on) {
     av.stand.position.set(0, 0, 0); av.face.position.set(0, 0, 0);
     av.cut.position.z = 0; av.screen.position.set(0, 0, 0.2);
     av.label.position.y = LABEL_Y;
+    if (peer.tex) { peer.tex.offset.set(0, 0); peer.tex.repeat.set(1, 1); }   // the whole webcam again
   }
   av.screen.material.transparent = on;             // it fades with the head turning away
   av.screen.material.opacity = 1;
@@ -1808,9 +1828,18 @@ function placeBodyFace(peer, dt, eyes, fwd) {
     av.stand.position.copy(at);
     av.stand.lookAt(camera.position.x, eyes.y, camera.position.z);
   } else {
-    const aspect = clamp(av.sw / av.sh, 0.5, 2);
-    av.screen.scale.set(FACE_SCREEN_H * aspect, FACE_SCREEN_H, 1);
-    av.screen.position.set(0, 0, FACE_PUSH);
+    // The plain webcam: cropped to the head where a laptop webcam has it (or where the sender says),
+    // life-size, its eye row on the body's eyes; never the whole frame hung over the chest.
+    const fr = easeFraming(peer, dt), aspect = clamp(av.sw / av.sh, 0.5, 2);
+    const v0 = clamp(fr.top - 0.12 * fr.head, 0, 1), v1 = clamp(fr.top + 1.1 * fr.head, 0, 1);
+    const hw = 0.45 * fr.head / aspect;
+    const u0 = clamp(fr.cx - hw, 0, 1), u1 = clamp(fr.cx + hw, 0, 1);
+    const h = Math.max(0.05, (v1 - v0) / fr.head * HEAD_M);
+    const w = h * (u1 - u0) / Math.max(1e-3, v1 - v0) * aspect;
+    const eyeRow = (fr.top + EYES_IN_HEAD * fr.head - v0) / Math.max(1e-3, v1 - v0);
+    if (peer.tex) { peer.tex.offset.set(u0, 1 - v1); peer.tex.repeat.set(u1 - u0, v1 - v0); }
+    av.screen.scale.set(w, h, 1);
+    av.screen.position.set(0, h * (eyeRow - 0.5), FACE_PUSH);
     av.screen.material.opacity = b.faceVis;
     av.face.position.copy(at);
     av.face.lookAt(camera.position.x, eyes.y, camera.position.z);

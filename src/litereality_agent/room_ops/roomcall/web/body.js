@@ -398,7 +398,7 @@ export class Gait {
 
   /** dt s, root = floor point under the pelvis (three world), yaw = rotation about +Y of the body's +z. */
   update(dt, root, yaw, t) {
-    if (!this.root || len(sub(root, this.root)) > 1.5) this.reset(root, yaw);          // first frame / teleport / room swap
+    if (!this.root || len(sub(root, this.root)) > 1.5 || Math.abs(root[1] - this.root[1]) > 0.05) this.reset(root, yaw);   // first frame / teleport / room swap (a new floor)
     const step = sub(root, this.root); step[1] = 0;
     const v = scale(step, 1 / Math.max(dt, 1e-3));
     this.vel = lerp3(this.vel, v, 1 - Math.exp(-dt / 0.15));
@@ -480,7 +480,8 @@ export class Gait {
     for (const i of [0, 1]) {
       const a = this.ankleTarget(i, yaw, fwd);
       const h = hipW(i, y), dx = Math.hypot(a[0] - h[0], a[2] - h[2]);
-      const need = a[1] + Math.sqrt(Math.max(0, (0.995 * this.leg) ** 2 - dx * dx)) - (h[1] - y);
+      // y is over the floor, the ankle target is in the world: measure the ankle from the floor too.
+      const need = (a[1] - root[1]) + Math.sqrt(Math.max(0, (0.995 * this.leg) ** 2 - dx * dx)) - (h[1] - y);
       y = Math.min(y, need);
     }
     // Down at once (a foot must stay reachable), back up smoothly.
