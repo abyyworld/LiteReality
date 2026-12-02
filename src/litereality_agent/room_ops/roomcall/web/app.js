@@ -701,26 +701,32 @@ function stepWalker(dt) {
  * looks with no button held (pointer lock), so it plays like a third-person shooter. */
 const third = { on: false, me: null };
 const THIRD_BACK = 2.0, THIRD_UP = 0.35;
+/** My own body, drawn for me too: look down and you see your torso and legs; with the camera on,
+ *  your hands follow your real hands (`moveHands`). Third person (V) adds the head. */
 function makeSelf() {
   const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(me.color || '#888888'), roughness: 0.55 });
   const root = new THREE.Group();
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.9, 6, 18), mat);
-  torso.position.y = -0.9;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.165, 28, 18), mat);
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.04),
-    new THREE.MeshStandardMaterial({ color: 0x1d232a, roughness: 0.3 }));
-  visor.position.set(0, 0.02, -0.155);
-  head.add(visor);
-  root.add(torso, head);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.45, 6, 16), mat);
+  torso.position.set(0, -0.62, 0.08);              // a little behind the eyes, so it never fills the view
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 16), mat);
+  const hands = [0, 1].map(() => new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), mat));
+  root.add(torso, head, ...hands);
+  for (const x of [-0.1, 0.1]) {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, EYE - 0.95 - 0.14, 4, 12), mat);
+    leg.position.set(x, -(0.95 + EYE) / 2, 0.08);
+    root.add(leg);
+  }
+  for (const h of hands) h.visible = false;
   scene.add(root);
-  return root;
+  return { root, head, hands };
 }
 function placeThirdPerson() {
-  if (!third.on) { if (third.me) third.me.visible = false; return; }
+  if (!joined) return;
   third.me ||= makeSelf();
-  third.me.visible = true;
-  third.me.position.copy(walker.pos);
-  third.me.rotation.y = walker.yaw - Math.PI / 2;
+  third.me.root.position.copy(walker.pos);
+  third.me.root.rotation.y = walker.yaw - Math.PI / 2;
+  third.me.head.visible = third.on;
+  if (!third.on) return;
   const back = new THREE.Vector3(0, 0, 1).applyEuler(camera.rotation).multiplyScalar(THIRD_BACK);
   camera.position.add(back);
   camera.position.y += THIRD_UP;
@@ -2456,20 +2462,41 @@ function noteHips(world, image) {
   if (Math.abs((holo.sent?.hip ?? -1) - f.hip) > 0.03 && performance.now() - holo.sentAt > 500) sendFraming();
 }
 
-/** Hands-free grab: raise your right hand above your shoulder for a moment to grab what is at
- *  the centre of the screen (the crosshair); it then follows your look. Lower the hand to let go. */
-const hand = { up: false, since: 0 };
-function handGrab(image) {
-  const w = image[16], sh = image[12], now = performance.now();
-  const up = (w.visibility ?? 1) > 0.5 && w.y < sh.y - 0.05;
-  if (up !== hand.up) { hand.up = up; hand.since = now; return; }
-  if (now - hand.since < (up ? 400 : 300)) return;
-  if (up && !grab && joined) {
-    const r = canvas.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const hit = pick(cx, cy);
-    if (hit) startGrab(hit, 'hand', cx, cy);
-  } else if (!up && grab?.pointerId === 'hand') endGrab();
+/** Hands-free: my hands follow my real hands (pose tracker world landmarks, metres). Reach a
+ *  hand forward (arm stretched toward the screen) to grab what that hand points at; it then moves
+ *  with the hand. Pull the hand back to let go. */
+const hand = { reach: false, since: 0, idx: 16 };
+const REACH_M = 0.32;
+function moveHands(world, image) {
+  if (!third.me) return;
+  const sh = { x: (world[11].x + world[12].x) / 2, y: (world[11].y + world[12].y) / 2, z: (world[11].z + world[12].z) / 2 };
+  let best = null;
+  [16, 15].forEach((w, k) => {
+    const lm = world[w], m = third.me.hands[k];
+    m.visible = (lm.visibility ?? 1) > 0.5;
+    if (!m.visible) return;
+    // MediaPipe: x to the image right (my left), y down, z toward the camera negative (my front).
+    m.position.set(-(lm.x - sh.x), -0.3 - (lm.y - sh.y), (lm.z - sh.z) * 1.2);
+    const fwd = -(lm.z - sh.z);
+    if (!best || fwd > best.fwd) best = { fwd, m, w };
+  });
+  const now = performance.now(), reach = !!best && best.fwd > REACH_M;
+  if (reach !== hand.reach) { hand.reach = reach; hand.since = now; }
+  if (!joined || now - hand.since < (reach ? 250 : 300)) {
+    if (grab?.pointerId === 'hand' && best) aimHand(best.m);
+    return;
+  }
+  if (reach && !grab) {
+    const p = screenOf(best.m), hit = pick(p.x, p.y);
+    if (hit) startGrab(hit, 'hand', p.x, p.y);
+  } else if (reach && grab?.pointerId === 'hand') aimHand(best.m);
+  else if (!reach && grab?.pointerId === 'hand') endGrab();
 }
+function screenOf(obj) {
+  const v = obj.getWorldPosition(new THREE.Vector3()).project(camera), r = canvas.getBoundingClientRect();
+  return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+}
+function aimHand(m) { const p = screenOf(m); grab.x = p.x; grab.y = p.y; }
 
 /** Where the head is in the cut-out, to everyone (or one peer whose channel just opened). */
 function sendFraming(only) {
@@ -2565,7 +2592,7 @@ function onPoseMessage(w, m) {
         image.push({ x: m.image[2 * i], y: m.image[2 * i + 1] });
       }
       noteHips(world, image);
-      handGrab(image);
+      moveHands(world, image);
       const dt = poseTrack.lastAt ? clamp((now - poseTrack.lastAt) / 1000, 1e-3, 0.5) : 1 / POSE_TRACK_HZ;
       poseTrack.lastAt = now;
       try {
