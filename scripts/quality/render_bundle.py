@@ -36,11 +36,21 @@ def look_at(eye, target) -> np.ndarray:
     return pose
 
 
-def bundle_splats(d: Path, bodies: bool = False) -> Splats:
+def bundle_splats(d: Path, scene: Path | None = None) -> Splats:
+    """The room, plus (with `scene`, the physics XML the bundle is served with) each body's
+    splats put where that scene holds the body at rest (bodies are stored in their own frames)."""
     meta = json.loads((d / "splat.json").read_text())
-    parts = [spz.decode((d / meta["room"]).read_bytes())]  # bodies are in their own frames
-    if bodies:
-        parts += [spz.decode((d / f).read_bytes()) for f in meta["bodies"].values()]
+    parts = [spz.decode((d / meta["room"]).read_bytes())]
+    if scene is not None:
+        import mujoco
+
+        model = mujoco.MjModel.from_xml_path(str(scene))
+        data = mujoco.MjData(model)
+        mujoco.mj_forward(model, data)
+        for name, f in meta["bodies"].items():
+            b = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, name)
+            local = spz.decode((d / f).read_bytes())
+            parts.append(local.transformed(data.xmat[b].reshape(3, 3), data.xpos[b]))
     return Splats.concat(parts)
 
 
@@ -69,20 +79,25 @@ def main() -> None:
     ap.add_argument("dirs", type=Path, nargs="+")
     ap.add_argument("--views", type=Path)
     ap.add_argument("--only", nargs="*", help="view names to keep")
+    ap.add_argument("--scenes", type=Path, nargs="*",
+                    help="one physics XML per DIR: draw its bodies too, at rest")
     ap.add_argument("--scale", type=float, default=0.5)
     ap.add_argument("--wrap", type=int, default=2, help="views per sheet row")
+    ap.add_argument("--settle-ms", type=int, default=0,
+                    help="draw each view at least this long (Spark's sort settles; 1000 is safe)")
     a = ap.parse_args()
     views = json.loads(a.views.read_text()) if a.views else default_views()
     if a.only:
         views = [v for v in views if v["name"] in a.only]
-    renderer = fd.SplatRenderer(gl="metal", timeout_s=900)
+    renderer = fd.SplatRenderer(gl="metal", timeout_s=900, settle_ms=a.settle_ms)
     w, h = int(SIZE[0] * a.scale), int(SIZE[1] * a.scale)
     # Each view is a row of the dirs side by side; rows wrap into `a.wrap` columns of pairs.
     nd, nv = len(a.dirs), len(views)
     rows = -(-nv // a.wrap)
     sheet = Image.new("RGB", (w * nd * a.wrap, h * rows), (255, 255, 255))
     for c, d in enumerate(a.dirs):
-        for r, img in enumerate(render(bundle_splats(d), views, renderer)):
+        scene = a.scenes[c] if a.scenes else None
+        for r, img in enumerate(render(bundle_splats(d, scene), views, renderer)):
             tile = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).resize((w, h))
             ImageDraw.Draw(tile).text((4, 4), f"{d.name} {views[r]['name']}", fill=(255, 0, 0))
             sheet.paste(tile, (((r % a.wrap) * nd + c) * w, (r // a.wrap) * h))

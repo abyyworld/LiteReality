@@ -1,7 +1,9 @@
 """Free clean-up of a served room splat: drop faint splats, long thin streaks (the black and white
 smears on badly seen walls) and lone floaters, then write a new bundle dir beside the old.
 
-    uv run --frozen python scripts/quality/clean_room.py SRC_BUNDLE_DIR OUT_DIR
+    uv run --frozen python scripts/quality/clean_room.py SRC_BUNDLE_DIR OUT_DIR [FAINT]
+
+FAINT: the opacity under which a splat is dropped (default 0.03).
 """
 import json, shutil, sys
 from pathlib import Path
@@ -15,7 +17,7 @@ s = spz.decode((src / meta["room"]).read_bytes())
 sc = np.exp(s.scales) if s.scales.max() < 5 and s.scales.min() < -1 else s.scales  # log or linear
 big, small = sc.max(1), np.maximum(sc.min(1), 1e-5)
 mid = np.median(sc, 1)
-faint = s.opacities < 0.03
+faint = s.opacities < (float(sys.argv[3]) if len(sys.argv) > 3 else 0.03)
 streak = (big > 0.04) & (big / np.maximum(mid, 1e-5) > 5)        # needles: long and thin
 huge = big > 0.5
 tree = cKDTree(s.positions)

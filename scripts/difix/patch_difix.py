@@ -79,6 +79,14 @@ EDITS: list[tuple[str, str]] = [
         "            is_novel = novel is not None\n\n"
         "            camtoworlds = camtoworlds_gt = data[\"camtoworld\"].to(device)  # [1, 4, 4]\n",
     ),
+    # 4b. No camera refinement for a novel view: it is no photo (its image_id 0 is a stand-in).
+    (
+        "            if cfg.pose_opt:\n"
+        "                camtoworlds = self.pose_adjust(camtoworlds, image_ids)\n",
+        f"            {MARKER}\n"
+        "            if cfg.pose_opt and not is_novel:\n"
+        "                camtoworlds = self.pose_adjust(camtoworlds, image_ids)\n",
+    ),
     # 5. No LiDAR points for a novel view.
     (
         "            if cfg.depth_loss:\n"
