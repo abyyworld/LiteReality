@@ -250,6 +250,15 @@ SEGMENTER_MODEL = "selfie_segmenter.tflite"
 # segmenter. Its joint rotations ride on each "pose" message as "j": SENT_JOINTS rotation vectors
 # in centiradians (web/body.js `packJoints`), each an integer within JOINT_LIMIT.
 POSE_MODEL = "pose_landmarker_lite.task"
+# Realistic heads (LAM, web/lamhead.js): the sender's face is tracked in its own browser by
+# MediaPipe's FaceLandmarker (float16, 3.6 MB, Apache-2.0, from storage.googleapis.com/
+# mediapipe-models/face_landmarker/face_landmarker/float16/1/), vendored and served like the pose
+# model; its 52 ARKit blendshapes go to the other browsers over the WebRTC data channel.
+FACE_MODEL = "face_landmarker.task"
+# Those 52 weights also ride the state frames ("faces": {peer id: base64}) for receivers the data
+# channel does not reach (WebRTC failed between them): one byte each, held FACE_HOLD seconds.
+FACE_B64 = re.compile(r"[A-Za-z0-9+/]{70}==")
+FACE_HOLD = 1.0
 SENT_JOINTS = 13
 JOINT_LIMIT = 400
 # An avatar file never changes once built (a new body is a new id), so a browser keeps it.
@@ -787,6 +796,8 @@ class Peer:
     mic: bool = False
     pose: list[float] | None = None  # [x, y, z, yaw, pitch], eye position in world frame
     joints: list[int] | None = None  # the tracked upper body ("j"), while the sender tracks it
+    face: str | None = None          # its latest 52 face weights ("face" message), base64
+    face_at: float = 0.0
     # This connection's upload key (in its welcome): POST /avatar must name it.
     key: str = field(default_factory=lambda: secrets.token_hex(16))
     avatar_id: str | None = None     # its body (`AvatarService` keeps these two)
@@ -1818,6 +1829,10 @@ class RoomHub:
                 peer.pose = [round(v, 4) for v in (*p, yaw, pitch)]
             # No "j" (the sender stopped tracking) or a bad one: receivers relax the arms.
             peer.joints = clean_joints(message.get("j")) if "j" in message else None
+        elif kind == "face":
+            b = message.get("b")
+            if isinstance(b, str) and FACE_B64.fullmatch(b):
+                peer.face, peer.face_at = b, time.monotonic()
         elif kind == "grab":
             body, point = message.get("body"), vec3(message.get("point"))
             v = message.get("v")
@@ -1913,6 +1928,10 @@ class RoomHub:
             frame = {"t": "state", "v": room.v, "time": snapshot.get("time", 0.0),
                      "bodies": snapshot.get("bodies", []), "grabs": snapshot.get("grabs", []),
                      "avatars": {p.id: p.row() for p in room.peers.values() if p.pose}}
+            faces = {p.id: p.face for p in room.peers.values()
+                     if p.face and time.monotonic() - p.face_at < FACE_HOLD}
+            if faces:
+                frame["faces"] = faces
             try:
                 text = dumps(frame)
             except ValueError:  # non-finite pose: the sim blew up — never broadcast NaN
@@ -2017,6 +2036,14 @@ def create_app(scene_xml: Path | None = None, *, model: mujoco.MjModel | None = 
     async def pose_worker_js() -> Response:
         return file_response("pose_worker.js", JS)
 
+    @app.get("/face_worker.js")
+    async def face_worker_js() -> Response:
+        return file_response("face_worker.js", JS)
+
+    @app.get("/lamhead.js")
+    async def lamhead_js() -> Response:
+        return file_response("lamhead.js", JS)
+
     @app.get("/" + MEETINGS_JS)
     async def meetings_js() -> Response:
         return file_response(MEETINGS_JS, JS)
@@ -2068,6 +2095,11 @@ def create_app(scene_xml: Path | None = None, *, model: mujoco.MjModel | None = 
     async def pose_model(request: Request) -> Response:
         """The pose tracker's model (full-body people: the sender's arms and head)."""
         return model_response(POSE_MODEL, request)
+
+    @app.get("/" + FACE_MODEL)
+    async def face_model(request: Request) -> Response:
+        """The face tracker's model (realistic heads: the sender's expressions)."""
+        return model_response(FACE_MODEL, request)
 
     def avatar_error(status: int, message: str, retry: int | None = None) -> Response:
         body: dict = {"error": message}

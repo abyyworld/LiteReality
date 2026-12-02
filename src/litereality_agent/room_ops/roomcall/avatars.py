@@ -78,7 +78,13 @@ BUDGET_DICT = "litereality-avatar-budget"
 MODES = ("off", "standin", "modal")
 UPLOAD_MODES = ("turnaround", "photo")
 AVATAR_ID = re.compile(r"a[0-9a-f]{16}")
-AVATAR_FILE = re.compile(r"(a[0-9a-f]{16})\.bin")
+AVATAR_FILE = re.compile(r"(a[0-9a-f]{16})\.(bin|lamh)")
+# The realistic head (LAM, deploy/modal/lam/app.py), built from the same first photo alongside
+# the body; without it (not deployed, failed, slow) people keep their live-video face.
+HEAD_APP, HEAD_FUNCTION = "litereality-lam", "head"
+HEAD_MAGIC = b"LAMH"
+HEAD_TIMEOUT = 300
+HEAD_MAX_BYTES = 8 * 1024 * 1024
 MAX_IMAGES = 8
 MAX_IMAGE_BYTES = 2 * 1024 * 1024      # decoded, each
 MAX_UPLOAD_BYTES = 22 * 1024 * 1024    # the whole POST body
@@ -762,6 +768,28 @@ class ModalBuilder:
         return data
 
 
+async def build_head_modal(environment: str | None, images: Sequence[bytes],
+                           aid: str) -> bytes | None:
+    """One LAM head from the first photo (deploy/modal/lam/app.py), or None."""
+    try:
+        import modal
+    except ImportError:
+        return None
+    try:
+        fn = modal.Function.from_name(HEAD_APP, HEAD_FUNCTION, environment_name=environment)
+        reply = await fn.remote.aio({"image_b64": base64.b64encode(images[0]).decode("ascii"),
+                                     "id": aid})
+    except Exception as exc:  # noqa: BLE001
+        if _not_found(modal, exc):
+            log.info("roomcall: the LAM head app isn't deployed")
+            return None
+        raise
+    if not isinstance(reply, dict) or reply.get("id") != aid or "head_b64" not in reply:
+        log.warning("roomcall: head %s: %s", aid, str((reply or {}).get("error"))[:200])
+        return None
+    return base64.b64decode(reply["head_b64"], validate=True)
+
+
 def _modal_installed() -> bool:
     """Whether `import modal` would work, without importing it (or touching it if it is)."""
     if "modal" in sys.modules:
@@ -808,6 +836,7 @@ class AvatarConfig:
     ip_max_stored: int = IP_MAX_STORED
     ip_gpu_per_day: int = IP_GPU_PER_DAY
     idle_evict_seconds: float = IDLE_EVICT_SECONDS
+    head_builder: Any = None           # async (images, avatar id) -> LAMH bytes | None
 
     def __post_init__(self) -> None:
         if self.mode not in MODES:
@@ -830,13 +859,17 @@ class StoredAvatar:
     released_at: float | None = None
     client: str = ""                    # who uploaded it (`client_key`)
     gpu: bool = True                    # within that client's share of today's GPU builds
+    head: bytes | None = None           # LAMH realistic head, when one was built
 
     @property
     def url(self) -> str:
         return f"/avatars/{self.id}.bin"
 
     def ready_info(self) -> dict:
-        return {"status": "ready", "url": self.url, "kind": self.kind}
+        info = {"status": "ready", "url": self.url, "kind": self.kind}
+        if self.head is not None:
+            info["head"] = f"/avatars/{self.id}.lamh"
+        return info
 
 
 def _hash(key: str) -> str:
@@ -932,6 +965,9 @@ class AvatarService:
                             "everyone gets the stand-in body")
         else:
             self.builder = functools.partial(build_standin, splats=config.standin_splats)
+        self.head_builder = config.head_builder
+        if self.head_builder is None and config.mode == "modal" and config.builder is None:
+            self.head_builder = functools.partial(build_head_modal, config.environment)
 
     # -- what clients are told ------------------------------------------------------------------
 
@@ -979,7 +1015,9 @@ class AvatarService:
         self.sweep()
         match = AVATAR_FILE.fullmatch(name)
         entry = self.store.get(match.group(1)) if match else None
-        return entry.data if entry is not None and entry.status == "ready" else None
+        if entry is None or entry.status != "ready":
+            return None
+        return entry.head if match.group(2) == "lamh" else entry.data
 
     def _evictable(self, t: float) -> list[StoredAvatar]:
         """What a full store may drop, in order: released bodies, oldest first; then the bodies
@@ -1124,6 +1162,10 @@ class AvatarService:
         then `failed`."""
         started = time.perf_counter()
         builder = self.builder
+        if entry.gpu and self.head_builder is not None:
+            task = asyncio.create_task(self._build_head(entry, upload))
+            self._tasks.add(task)
+            task.add_done_callback(self._tasks.discard)
         if not entry.gpu:
             builder = functools.partial(
                 build_standin, splats=self.config.standin_splats,
@@ -1157,6 +1199,26 @@ class AvatarService:
         entry.status, entry.data, entry.kind, entry.note = "ready", data, str(kind), str(note)
         if self._live(entry):
             self._attach(entry.owner, entry)
+
+    async def _build_head(self, entry: StoredAvatar, upload: Upload) -> None:
+        """The realistic head, in parallel with the body; never raises. Told to the room with the
+        body's ready message, or in a second one when it comes after the body."""
+        try:
+            data = await asyncio.wait_for(self.head_builder(upload.images, entry.id), HEAD_TIMEOUT)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            log.warning("roomcall: head %s failed (%s: %s)", entry.id, type(exc).__name__, exc)
+            return
+        if not data or not data.startswith(HEAD_MAGIC) or len(data) > HEAD_MAX_BYTES:
+            return
+        if self.store.get(entry.id) is not entry:
+            return
+        entry.head = data
+        log.info("roomcall: head %s ready, %d bytes", entry.id, len(data))
+        if entry.status == "ready" and self._live(entry) and entry.owner.avatar_id == entry.id:
+            entry.owner.avatar_info = entry.ready_info()
+            self.broadcast(entry.room, {"t": "avatar", "id": entry.owner.id, **entry.ready_info()})
 
     def _attach(self, peer: Any, entry: StoredAvatar) -> None:
         """`entry` (ready) becomes `peer`'s body, replacing any it had; the room is told."""

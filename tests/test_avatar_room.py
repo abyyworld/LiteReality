@@ -789,6 +789,30 @@ def test_each_client_gets_a_share_of_the_days_gpu_builds(model, web_dir):
         assert ready["kind"] == "standin" and "share" in ready["note"] and len(calls) == 1
 
 
+def test_a_realistic_head_is_told_and_served_after_the_body(model, web_dir):
+    gate = asyncio.Event()
+
+    async def head(images, aid):
+        await gate.wait()
+        return b"LAMH" + b"\0" * 60
+
+    async def gpu(images, mode, aid):
+        data, _kind, _note = await avatars.build_standin(images, mode, aid, splats=500)
+        gate.set()
+        return data, "lhm", ""
+
+    with make_client(model, web_dir, mode="modal", builder=gpu, head_builder=head,
+                     cooldown=0) as (client, _hub), contextlib.ExitStack() as stack:
+        a, wa = join(client, stack, "heads", "Ada")
+        assert post(client, "heads", wa).status_code == 202
+        first = until(a, avatar_msg("ready"))
+        if "head" not in first:
+            first = until(a, lambda m: m.get("t") == "avatar" and "head" in m)
+        assert first["head"] == first["url"][:-4] + ".lamh"
+        got = client.get(first["head"])
+        assert got.status_code == 200 and got.content.startswith(b"LAMH")
+
+
 def test_a_full_store_drops_the_body_of_an_idle_connection(model, web_dir, monkeypatch):
     clock = [100.0]
     monkeypatch.setattr(avatars, "now", lambda: clock[0])
@@ -945,6 +969,19 @@ def test_tracked_joints_ride_on_the_state_rows(model, web_dir, j, length):
             assert row[5:] == [int(v) for v in j]
             a.send_json({"t": "pose", "p": [0.5, 0.2, 1.6], "yaw": 0.25, "pitch": -0.1})
             until(a, lambda m: m["t"] == "state" and len(m["avatars"][wa["id"]]) == 5)
+
+
+def test_face_weights_ride_on_the_state_frames(model, web_dir):
+    good = base64.b64encode(bytes(range(52))).decode()
+    with make_client(model, web_dir) as (client, _hub), contextlib.ExitStack() as stack:
+        a, wa = join(client, stack, "face", "Ada")
+        a.send_json({"t": "face", "b": "not base64"})
+        a.send_json({"t": "pose", "p": [0.5, 0.2, 1.6], "yaw": 0.25})
+        frame = until(a, lambda m: m["t"] == "state" and wa["id"] in m["avatars"])
+        assert "faces" not in frame
+        a.send_json({"t": "face", "b": good})
+        frame = until(a, lambda m: m["t"] == "state" and "faces" in m)
+        assert frame["faces"] == {wa["id"]: good}
 
 
 def test_clean_joints():

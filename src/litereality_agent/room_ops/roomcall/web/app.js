@@ -28,6 +28,7 @@ import {
   relaxedUpperBody, assembleLocal, qSlerp, qRot, smoothstep, QI,
 } from './body.js';
 import { createMeetings } from './meetings.js';
+import { ARKIT, parseLamh, makeLamMesh, deformLam, arkitFromMediapipe, encodeFace, decodeFace } from './lamhead.js';
 
 // Picking walks a BVH instead of every triangle: a scanned room's merged static shell is up to a
 // million triangles and its bounds contain the camera, so a plain raycast tests all of them on
@@ -85,6 +86,12 @@ const POSE_TRACK_HZ = 15, POSE_STALE_MS = 500, POSE_LOST_MS = 1000, POSE_INIT_MS
 const JOINTS_HOLD_MS = POSE_LOST_MS;
 const CAPTURE = { frames: 8, everyMs: 450, count: 3, quality: 0.88, photoMax: 1600, maxFiles: 8 };
 const AVATAR_URL = /^\/avatars\/a[0-9a-f]{16}\.bin$/;
+// Realistic heads (lamhead.js): a LAM Gaussian head built from the same photo as the body, driven
+// by the sender's MediaPipe FaceLandmarker (52 blendshapes over the data channel). The old live
+// video face stays as the fallback, and as a choice ("Video face").
+const HEAD_URL = /^\/avatars\/a[0-9a-f]{16}\.lamh$/;
+const FACE_MODEL = '/face_landmarker.task';
+const FACE_TRACK_HZ = 30, FACE_SEND_HZ = 30, FACE_W = 480, FACE_STALE_MS = 1000, FACE_EASE_S = 0.04;
 const STATE_DEAD_MS = 5000, MAX_ICE_RESTARTS = 3;
 const STUN = [{ urls: 'stun:stun.l.google.com:19302' }];
 const ZOOM_SDK = 'https://appssdk.zoom.us/sdk.min.js';
@@ -701,30 +708,123 @@ function stepWalker(dt) {
  * looks with no button held (pointer lock), so it plays like a third-person shooter. */
 const third = { on: false, me: null };
 const THIRD_BACK = 2.0, THIRD_UP = 0.35;
+const SELF_STANDIN_OPACITY = 0.18;
+const SELF_CLEAR = 0.24;                           // m around my own eyes kept clear of my own splats
+
+/* My own splat body, in first person: once my body is built I see it (not the stand-in) when I
+ * look down — torso, legs walking with me, arms following my pose tracker — without its head,
+ * so nothing of it is ever between my eyes and the room. Third person (V) shows the head too. */
+const selfBody = { state: 'none', url: null, gen: 0, meshes: null, skel: null, fade: 0 };
+
+async function loadSelfBody(url) {
+  if (selfBody.url === url && selfBody.state !== 'failed') return;
+  const gen = ++selfBody.gen;
+  selfBody.url = url; selfBody.state = 'loading';
+  try {
+    const mod = await loadSpark();
+    const res = await fetch(url, { cache: 'force-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const av = fitHeight(parseAvatar(await res.arrayBuffer()));
+    if (gen !== selfBody.gen) return;
+    disposeSelfBody();
+    const n = Math.min(av.count, perAvatarSplats()), scaleK = Math.min(2.5, Math.sqrt(av.count / n));
+    // The head, the neck and anything within SELF_CLEAR of my eyes (a collar, a hood) are one
+    // mesh, shown in third person only: in first person nothing sits right in front of the camera.
+    const head = headMask(av.skin, n), bodyIdx = [], headIdx = [], P = av.positions;
+    const r15 = [av.rest[45], av.rest[46], av.rest[47]];
+    const e0 = av.names.length >= 25 ? [0, 1, 2].map((c) => (av.rest[69 + c] + av.rest[72 + c]) / 2) : [r15[0], r15[1] + 0.08, r15[2] + 0.09];
+    for (let i = 0; i < n; i++) {
+      let w = 0;
+      for (let k = 0; k < 4; k++) { const v = av.skin[4 * i + k]; if ((v >> 8) === 12) w += v & 255; }
+      const near = Math.hypot(P[3 * i] - e0[0], P[3 * i + 1] - e0[1], P[3 * i + 2] - e0[2]) < SELF_CLEAR;
+      (head[i] || near || w >= 96 ? headIdx : bodyIdx).push(i);
+    }
+    const meshes = { body: makeMesh(mod, av, bodyIdx, scaleK), head: headIdx.length ? makeMesh(mod, av, headIdx, scaleK) : null };
+    for (const m of [meshes.body, meshes.head]) if (m) { m.mesh.opacity = 0; scene.add(m.mesh); }
+    const J = av.names.length, rows = [];
+    for (let j = 0; j < J; j++) rows.push([av.rest[3 * j], av.rest[3 * j + 1], av.rest[3 * j + 2]]);
+    const upper = {};
+    for (const j of SENT) upper[j] = QI();
+    // Where my eyes are over the Head joint, so the body hangs from my camera at the right place.
+    const eyeOff = J >= 25 ? [0, 1, 2].map((c) => (rows[23][c] + rows[24][c]) / 2 - rows[15][c]) : [0, 0.08, 0.09];
+    selfBody.skel = { J, parents: av.parents, rest: av.rest, eyeOff, upper, out: null,
+                      gait: new Gait({ J0: rows, ankleHeight: rows[7][1] - av.floorY }) };
+    selfBody.meshes = meshes; selfBody.fade = 0; selfBody.state = 'ready';
+  } catch (err) {
+    if (gen === selfBody.gen) selfBody.state = 'failed';
+    console.info('my own body could not be shown:', err?.message || err);
+  }
+}
+
+function disposeSelfBody() {
+  for (const m of [selfBody.meshes?.body, selfBody.meshes?.head]) {
+    if (!m) continue;
+    scene.remove(m.mesh);
+    try { m.mesh.dispose(); m.sk.skinTexture.dispose(); m.sk.boneTexture.dispose(); m.packed.dispose?.(); } catch { /* half made */ }
+  }
+  selfBody.meshes = null; selfBody.skel = null;
+}
+
+function stepSelfBody(dt, t) {
+  if (selfBody.state !== 'ready' || !joined) return;
+  const sk = selfBody.skel;
+  const yaw = walker.yaw + Math.PI / 2;
+  const g = sk.gait.update(dt, [walker.pos.x, floorY, walker.pos.z], yaw, t);
+  const j = bodyJoints();
+  const target = (j && unpackJoints(j)) || relaxedUpperBody(0);
+  const k = smooth(UPPER_SMOOTH, dt);
+  for (const s of SENT) sk.upper[s] = qSlerp(sk.upper[s], target[s] || QI(), k);
+  const local = assembleLocal(g.local, sk.upper, sk.J);
+  sk.out = poseSkeleton(sk.parents, sk.rest, local, g.pelvis, sk.out);
+  const out = sk.out, { q, v } = bodyTmp;
+  // My eyes are the camera: the body is slid (horizontally) so its eyes are exactly there.
+  const e = qRot([out.q[60], out.q[61], out.q[62], out.q[63]], sk.eyeOff);
+  const dx = walker.pos.x - (out.p[45] + e[0]), dz = walker.pos.z - (out.p[47] + e[2]);
+  for (const m of [selfBody.meshes.body, selfBody.meshes.head]) {
+    if (!m) continue;
+    for (let i = 0; i < sk.J; i++) {
+      v.fromArray(out.st, 3 * i); v.x += dx; v.z += dz;
+      m.sk.setBoneQuatPos(i, q.fromArray(out.sq, 4 * i), v);
+    }
+    m.sk.updateBones();
+  }
+  selfBody.fade = Math.min(1, selfBody.fade + dt / BODY_FADE_S);
+  selfBody.meshes.body.mesh.opacity = selfBody.fade;
+  if (selfBody.meshes.head) selfBody.meshes.head.mesh.opacity = third.on ? selfBody.fade : 0;
+}
 /** My own body, drawn for me too: look down and you see your torso and legs; with the camera on,
  *  your hands follow your real hands (`moveHands`). Third person (V) adds the head. */
 function makeSelf() {
-  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(me.color || '#888888'), roughness: 0.55 });
+  // Until my real body is built (and wherever it cannot be drawn), a faint, slim stand-in: looking
+  // down it hints where my body is without a solid blob filling the bottom of the view.
+  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(me.color || '#888888'), roughness: 0.55,
+                                               transparent: true, opacity: SELF_STANDIN_OPACITY, depthWrite: false });
+  // My hands are never drawn (hand tracking is too weak to show); the spheres stay, invisible,
+  // because grabbing aims with them (`moveHands`, `aimHand`).
+  const handMat = mat.clone();
+  handMat.visible = false;
   const root = new THREE.Group();
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.45, 6, 16), mat);
-  torso.position.set(0, -0.62, 0.08);              // a little behind the eyes, so it never fills the view
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 16), mat);
-  const hands = [0, 1].map(() => new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), mat));
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.4, 6, 16), mat);
+  torso.position.set(0, -0.64, 0.1);               // behind the eyes, so it never fills the view
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), mat);
+  const hands = [0, 1].map(() => new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), handMat));
   root.add(torso, head, ...hands);
-  for (const x of [-0.1, 0.1]) {
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, EYE - 0.95 - 0.14, 4, 12), mat);
-    leg.position.set(x, -(0.95 + EYE) / 2, 0.08);
+  for (const x of [-0.08, 0.08]) {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, EYE - 0.95 - 0.14, 4, 12), mat);
+    leg.position.set(x, -(0.95 + EYE) / 2, 0.1);
     root.add(leg);
   }
   for (const h of hands) h.visible = false;
   scene.add(root);
-  return { root, head, hands };
+  return { root, head, hands, mat, handMat };
 }
 function placeThirdPerson() {
   if (!joined) return;
   third.me ||= makeSelf();
   third.me.root.position.copy(walker.pos);
   third.me.root.rotation.y = walker.yaw - Math.PI / 2;
+  const real = selfBody.state === 'ready';         // my splat body stands in for the capsules
+  third.me.mat.visible = !real;
   third.me.head.visible = third.on;
   if (!third.on) return;
   const back = new THREE.Vector3(0, 0, 1).applyEuler(camera.rotation).multiplyScalar(THIRD_BACK);
@@ -1120,6 +1220,7 @@ uniform float inset;
 uniform float fade;
 uniform vec4 crop;
 uniform float opacity;
+uniform vec4 oval;
 varying vec2 vUv;
 void main() {
   float x = clamp(mix(crop.x, crop.z, vUv.x), inset, 1.0 - inset) * 0.5;
@@ -1129,17 +1230,39 @@ void main() {
   float a = smoothstep(0.3, 0.7, m);
   a *= smoothstep(0.0, fade, vUv.y) * smoothstep(0.0, 0.02, 1.0 - vUv.y)
      * smoothstep(0.0, 0.03, vUv.x) * smoothstep(0.0, 0.03, 1.0 - vUv.x);
+  if (oval.z > 0.0) a *= 1.0 - smoothstep(0.75, 1.0, length((vUv - oval.xy) / oval.zw));
   a *= opacity;
   if (a < 0.05) discard;
   gl_FragColor = vec4(color * a, a);
 }`;
 
 const HOLO_FADE = 0.22, HOLO_NECK_FADE = 0.3;     // bottom fade: the whole cut-out; a head on a body
+// The live face on a body is only the face: a soft oval around it (centre x, y and radii, in the
+// face plane's UV) on top of the person mask, so no shoulders, collar or ceiling come with it.
+// The cut-out's crop spans 1.32 head heights from 0.12 above the crown, the plain webcam's 1.22.
+const FACE_OVAL_CUT = new THREE.Vector4(0.5, 0.5, 0.42, 0.45), FACE_OVAL_SCREEN = [0.5, 0.46, 0.42, 0.46];
+let faceOvalTex = null;
+function faceOval() {
+  if (faceOvalTex) return faceOvalTex;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), [cx, cy, rx, ry] = FACE_OVAL_SCREEN;
+  const img = g.createImageData(128, 128);
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+    const u = (x + 0.5) / 128, v = 1 - (y + 0.5) / 128;
+    const d = Math.hypot((u - cx) / rx, (v - cy) / ry), a = 1 - smoothstep(0.75, 1, d);
+    const i = 4 * (y * 128 + x);
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.round(a * 255); img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  faceOvalTex = new THREE.CanvasTexture(c);
+  return faceOvalTex;
+}
 
 function holoMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: { map: { value: null }, inset: { value: 3 / (2 * HOLO_W) }, fade: { value: HOLO_FADE },
-                crop: { value: new THREE.Vector4(0, 0, 1, 1) }, opacity: { value: 1 } },
+                crop: { value: new THREE.Vector4(0, 0, 1, 1) }, opacity: { value: 1 },
+                oval: { value: new THREE.Vector4(0, 0, 0, 0) } },
     vertexShader: HOLO_VERT, fragmentShader: HOLO_FRAG,
     transparent: true, premultipliedAlpha: true, depthWrite: true,
   });
@@ -1217,6 +1340,7 @@ function placeCut(peer, dt) {
  *  their pose, sprint, and take seconds to settle their feet. */
 function stepAvatars(dt, realDt = dt) {
   const a = smooth(AVATAR_SMOOTH, realDt), t = performance.now() / 1000;
+  try { stepSelfBody(realDt, t); } catch (err) { console.info('my body', err); selfBody.state = 'failed'; }
   for (const peer of peers.values()) {
     const av = peer.avatar;
     if (!av.has) continue;
@@ -1547,8 +1671,21 @@ if (params.get('debug') === '1') {
       return { name: p.name, root: r.toArray(), floorY, body: p.body?.state, faceVis: p.body?.faceVis,
                cut: p.avatar.cut.visible, screen: p.avatar.screen.visible,
                video: p.video ? [p.video.videoWidth, p.video.videoHeight, p.video.readyState] : null,
-               pelvis: at(0), head: at(15), ankles: out && [at(7), at(8)] };
+               pelvis: at(0), head: at(15), ankles: out && [at(7), at(8)],
+               lam: p.body?.lam ? { n: p.body.lam.head.n, fade: p.body.lam.fade, k: p.body.lam.k,
+                                     pos: p.body.lam.mesh.position.toArray(),
+                                     w: Array.from(p.body.lam.w).map((x) => Math.round(x * 100) / 100) } : null,
+               faceAge: p.faceAt ? Math.round(performance.now() - p.faceAt) : null };
     }),
+    pitch(p) { walker.pitch = clamp(+p || 0, -PITCH_LIMIT, PITCH_LIMIT); return walker.pitch; },
+    self: () => ({ state: selfBody.state, fade: selfBody.fade, standin: third.me ? third.me.mat.visible : null }),
+    // An expression on every realistic head ({jawOpen: 1, ...}), or null for the live ones.
+    setFace(o) {
+      debugFaceW = o ? Float32Array.from(ARKIT, (n) => +o[n] || 0) : null;
+      return !!debugFaceW;
+    },
+    face: () => ({ state: faceTrack.state, frames: faceTrack.frames, why: faceTrack.why,
+                   w: Object.fromEntries(ARKIT.map((n, k) => [n, Math.round(faceTrack.w[k] * 100) / 100]).filter(([, v]) => v > 0.05)) }),
     faceThem(dist = 2.2, turn = 0) {              // turn: radians around them from their front
       const p = [...peers.values()][0];
       if (!p) return false;
@@ -1596,6 +1733,7 @@ function onPeerAvatar(peer, info) {
         if (info.url === b.url) { if (b.pending) { b.gen++; b.pending = null; } }   // keep this one
         else if (info.url !== b.pending) loadBody(peer, info.url, info.kind);
       } else if (b.state !== 'loading' || info.url !== b.url) loadBody(peer, info.url, info.kind);
+      if (typeof info.head === 'string' && HEAD_URL.test(info.head) && info.head !== b.headUrl) loadHead(peer, info.head);
       break;
     case 'failed':
       b.building = false;
@@ -1644,6 +1782,60 @@ async function loadBody(peer, url, kind) {
       return;
     }
   }
+}
+
+let debugFaceW = null;                             // ?debug=1: an expression forced on every head
+/** A peer's realistic head (LAMH). Kept across body swaps; gone with `disposeBody`. */
+async function loadHead(peer, url) {
+  const b = peer.body;
+  b.headUrl = url;
+  try {
+    const mod = await loadSpark();
+    const res = await fetch(url, { cache: 'force-cache' });
+    if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+    const head = parseLamh(await res.arrayBuffer());
+    if (b.headUrl !== url || peers.get(peer.id) !== peer) return;
+    disposeLam(b);
+    const lm = makeLamMesh(mod, head);
+    lm.mesh.opacity = 0;
+    lm.mesh.userData.rcBody = peer.id;
+    lm.fade = 0; lm.k = 0;
+    scene.add(lm.mesh);
+    b.lam = lm;
+  } catch (err) {
+    if (b.headUrl === url) b.headUrl = null;
+    console.warn(`the head of ${peer.name} could not be loaded:`, err?.message || err);
+  }
+}
+
+function disposeLam(b) {
+  const lm = b.lam;
+  if (!lm) return;
+  scene.remove(lm.mesh);
+  try { lm.mesh.dispose(); lm.packed.dispose?.(); } catch (err) { console.info('disposing a head', err); }
+  b.lam = null;
+}
+
+/** The realistic head on the body: LAM's eyes on the body's eyes, turned with the body's Head
+ *  joint, sized so eyes-to-crown matches the body's own head; its expression eased toward the
+ *  sender's latest 52 weights (neutral when they stop coming). */
+function placeLamHead(peer, dt, q15, eyes, on) {
+  const b = peer.body, lm = b.lam, sk = b.skel;
+  lm.fade += ((on ? 1 : 0) - lm.fade) * (1 - Math.exp(-dt / FACE_TAU));
+  lm.mesh.opacity = b.fade * lm.fade;
+  if (!lm.k) {
+    const mine = lm.head.top - lm.head.eyes[1], theirs = sk.crownOverEyes;
+    lm.k = theirs > 0.03 && mine > 0.03 ? clamp(theirs / mine, 0.8, 1.3) : 1;
+  }
+  const fresh = peer.faceW && performance.now() - (peer.faceAt || 0) < FACE_STALE_MS;
+  const a = 1 - Math.exp(-dt / FACE_EASE_S);
+  const src = debugFaceW || (fresh ? peer.faceW : null);
+  for (let k = 0; k < lm.w.length; k++) lm.w[k] += ((src ? src[k] : 0) - lm.w[k]) * a;
+  if (lm.fade > 0.01 && spark.mod) deformLam(spark.mod, lm, lm.w);
+  const q = lm.mesh.quaternion.set(q15[0], q15[1], q15[2], q15[3]), k = lm.k;
+  const e = bodyTmp.v.set(lm.head.eyes[0] * k, lm.head.eyes[1] * k, lm.head.eyes[2] * k).applyQuaternion(q);
+  lm.mesh.position.copy(eyes).sub(e);
+  lm.mesh.scale.setScalar(k);
 }
 
 /** Every body stands PERSON_HEIGHT tall, the height the camera's eyes are at too: one photo (a
@@ -1708,9 +1900,13 @@ function installBody(peer, SPARK, av) {
     : [0, 0.08, 0.09];
   const upper = {};
   for (const j of SENT) upper[j] = QI();
-  b.skel = { J, parents: av.parents, rest: av.rest, floorY: av.floorY, eyeOff, upper, out: null,
+  let crown = -Infinity;
+  for (const i of headIdx) crown = Math.max(crown, av.positions[3 * i + 1]);
+  const crownOverEyes = crown - (rows[15][1] + eyeOff[1]);
+  b.skel = { J, parents: av.parents, rest: av.rest, floorY: av.floorY, eyeOff, upper, out: null, crownOverEyes,
              gait: new Gait({ J0: rows, ankleHeight: rows[7][1] - av.floorY }), g: null };
   b.meshes = meshes;
+  if (b.lam) b.lam.k = 0;                         // re-fit the head to this body
   b.count = n; b.fade = 0; b.faceVis = 0;
   b.state = 'ready';
   setFaceMode(peer, true);
@@ -1735,6 +1931,7 @@ function disposeBody(peer) {
   b.gen++;                                         // abandons a load in flight
   b.pending = null;
   disposeBodyMeshes(b);
+  disposeLam(b); b.headUrl = null;
   if (b.state === 'ready' || b.state === 'loading') b.state = 'none';
   setFaceMode(peer, false);
   updateAvatarScreen(peer);
@@ -1755,6 +1952,8 @@ function setFaceMode(peer, on) {
   av.label.renderOrder = on ? 3 : 0;
   const u = av.cut.material.uniforms;
   u.fade.value = on ? HOLO_NECK_FADE : HOLO_FADE;
+  if (on) u.oval.value.copy(FACE_OVAL_CUT); else u.oval.value.set(0, 0, 0, 0);
+  av.screen.material.alphaMap = on ? faceOval() : null;
   if (!on) {
     u.crop.value.set(0, 0, 1, 1); u.opacity.value = 1;
     av.stand.position.set(0, 0, 0); av.face.position.set(0, 0, 0);
@@ -1789,12 +1988,14 @@ function stepBody(peer, dt, t) {
   }
   b.fade = Math.min(1, b.fade + dt / BODY_FADE_S);
   // The eyes, and where the head faces.
-  const q15 = [out.q[60], out.q[61], out.q[62], out.q[63]];
+  const q15 = [out.q[60], out.q[61], out.q[62], out.q[63]];   // x y z w
   const e = qRot(q15, sk.eyeOff), fwd = qRot(q15, [0, 0, 1]);
   const eyes = bodyTmp.w.set(out.p[45] + e[0], out.p[46] + e[1], out.p[47] + e[2]);
-  placeBodyFace(peer, dt, eyes, fwd);
+  const lamOn = !!b.lam && !faceOpts.video;
+  if (b.lam) placeLamHead(peer, dt, q15, eyes, lamOn);
+  placeBodyFace(peer, dt, eyes, fwd, lamOn);
   if (b.meshes.body) b.meshes.body.mesh.opacity = b.fade;
-  if (b.meshes.head) b.meshes.head.mesh.opacity = b.fade * (1 - b.faceVis);
+  if (b.meshes.head) b.meshes.head.mesh.opacity = b.fade * (1 - b.faceVis) * (1 - (b.lam ? b.lam.fade : 0));
   av.root.updateMatrixWorld();
   av.label.position.copy(av.root.worldToLocal(v.set(out.p[45], out.p[46] + LABEL_OVER_HEAD, out.p[47])));
 }
@@ -1802,13 +2003,14 @@ function stepBody(peer, dt, t) {
 /** Their live face on the body: the hologram cropped to the head, or the webcam plane, with its
  *  eye row on the body's eyes, a little toward you, turned to face you — shown while their head
  *  faces you, faded out (and the splat head in) as they turn away. */
-function placeBodyFace(peer, dt, eyes, fwd) {
+function placeBodyFace(peer, dt, eyes, fwd, lamOn = false) {
   const av = peer.avatar, b = peer.body;
-  const live = av.cut.visible || av.screen.visible;
+  const live = (av.cut.visible || av.screen.visible) && !lamOn;
+  if (lamOn) { av.cut.material.uniforms.opacity.value = 0; av.screen.material.opacity = 0; }
   const dx = camera.position.x - eyes.x, dz = camera.position.z - eyes.z;
   const fl = Math.hypot(fwd[0], fwd[2]), cl = Math.hypot(dx, dz);
   const ang = fl > 1e-6 && cl > 1e-6 ? Math.acos(clamp((fwd[0] * dx + fwd[2] * dz) / (fl * cl), -1, 1)) : 0;
-  const want = live ? 1 - smoothstep(FACE_SHOW_DEG * Math.PI / 180, FACE_HIDE_DEG * Math.PI / 180, ang) : 0;
+  const want = live && !faceBlocked(peer, eyes) ? 1 - smoothstep(FACE_SHOW_DEG * Math.PI / 180, FACE_HIDE_DEG * Math.PI / 180, ang) : 0;
   b.faceVis += (want - b.faceVis) * (1 - Math.exp(-dt / FACE_TAU));
   if (!live) return;
   av.root.updateMatrixWorld();
@@ -1846,6 +2048,25 @@ function placeBodyFace(peer, dt, eyes, fwd) {
   }
 }
 
+/** Whether a wall (any of the room's meshes) stands between my camera and their eyes. The live
+ *  face is drawn after the splats, so without this it would show through walls; blocked, it
+ *  fades out and their splat head (sorted with the room) is what shows. Checked 5 times a second. */
+const faceRay = new THREE.Raycaster(), faceDir = new THREE.Vector3();
+faceRay.firstHitOnly = true;
+function faceBlocked(peer, eyes) {
+  const b = peer.body, t = performance.now();
+  if (t - (b.blockAt || 0) < 200) return !!b.blocked;
+  b.blockAt = t; b.blocked = false;
+  if (!sceneRoot) return false;
+  const d = faceDir.subVectors(eyes, camera.position), len = d.length();
+  if (len < 0.5) return false;
+  faceRay.set(camera.position, d.divideScalar(len));
+  faceRay.far = len - 0.3;
+  const hit = faceRay.intersectObject(sceneRoot, true).find((i) => i.object.isMesh && (i.object.visible || i.object.userData.photoHidden));
+  b.blocked = !!hit;
+  return b.blocked;
+}
+
 /* ------------------------------------------------------------------ state stream */
 let lastStateAt = 0;
 
@@ -1859,6 +2080,16 @@ function onState(m) {
   else { ver.frame = m; reconsider(); maybeInstall(); }
   if (ver.next !== undefined) reconsider();       // times out a version the room never reaches
   drawGrabs(m.grabs);
+  // Faces relayed by the server: only for people whose data channel has gone quiet.
+  if (m.faces && typeof m.faces === 'object') {
+    const now = performance.now();
+    for (const [pid, b] of Object.entries(m.faces)) {
+      const peer = peers.get(pid);
+      if (!peer || now - (peer.faceDcAt || 0) < 300) continue;
+      const w = decodeFace(b, faceTmp);
+      if (w) { (peer.faceW ||= new Float32Array(w.length)).set(w); peer.faceAt = now; }
+    }
+  }
   for (const [pid, v] of Object.entries(m.avatars || {})) {
     if (pid === me.id || !finite(v) || v.length < 5) continue;
     const peer = peers.get(pid);
@@ -2551,11 +2782,17 @@ function sendFraming(only) {
   if (!only) { holo.sent = { ...f }; holo.sentAt = performance.now(); }
 }
 
+const faceTmp = new Float32Array(52);
 function onPeerData(peer, data) {
   if (typeof data !== 'string' || data.length > 512) return;
   let m;
   try { m = JSON.parse(data); } catch { return; }
   const ok = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
+  if (m?.t === 'f') {
+    const w = decodeFace(m.b, faceTmp);
+    if (w) { (peer.faceW ||= new Float32Array(w.length)).set(w); peer.faceAt = peer.faceDcAt = performance.now(); }
+    return;
+  }
   if (m?.t === 'holo' && ok(m.top, 0, 0.9) && ok(m.head, 0.05, 1) && ok(m.cx, 0, 1)) {
     peer.framing = { top: m.top, head: m.head, cx: m.cx, hip: ok(m.hip, 0, 1) ? m.hip : -1 };
   }
@@ -2581,6 +2818,97 @@ function syncPoseTrack() {
   if (want && poseTrack.state === 'off') startPoseTrack();
   if (want) maybeAutoBody();
   else if (!want && (poseTrack.state === 'loading' || poseTrack.state === 'running')) stopPoseTrack('off');
+  syncFaceTrack();
+}
+
+/* ------------------------------------------------------------------ face tracking: my expressions */
+// While my camera is on, MediaPipe's FaceLandmarker runs on it in a worker (face_worker.js), one
+// frame in flight, FACE_TRACK_HZ at most; its 52 blendshapes go to every peer over the data
+// channel ("f", one byte each), where they move my realistic head (lamhead.js).
+const faceTrack = { state: 'off', worker: null, busy: false, timer: 0, video: null, names: null,
+                    w: new Float32Array(52), sentAt: 0, frames: 0, why: '' };
+
+function syncFaceTrack() {
+  const want = !!local.video && faceTrack.state !== 'failed';
+  if (want && faceTrack.state === 'off') startFaceTrack();
+  else if (!want && (faceTrack.state === 'loading' || faceTrack.state === 'running')) stopFaceTrack('off');
+}
+
+function startFaceTrack() {
+  let w;
+  try { w = new Worker('face_worker.js', { type: 'module' }); } catch (err) { faceFail('no worker', err); return; }
+  Object.assign(faceTrack, { state: 'loading', worker: w, busy: false });
+  w.addEventListener('message', (e) => onFaceMessage(w, e.data));
+  w.addEventListener('error', (e) => { if (faceTrack.worker === w) faceFail('the face tracker stopped', e.message || e); });
+  w.postMessage({ t: 'init', base: MP_BASE, model: FACE_MODEL });
+  if (!faceTrack.video) {
+    faceTrack.video = document.createElement('video');
+    faceTrack.video.muted = true; faceTrack.video.playsInline = true; faceTrack.video.autoplay = true;
+    $('mediaSink').append(faceTrack.video);
+  }
+  faceTrack.video.srcObject = new MediaStream([local.video]);
+  faceTrack.video.play().catch(() => {});
+}
+
+function stopFaceTrack(state) {
+  clearInterval(faceTrack.timer);
+  faceTrack.worker?.terminate();
+  Object.assign(faceTrack, { state, worker: null, busy: false, timer: 0 });
+  if (faceTrack.video) faceTrack.video.srcObject = null;
+}
+
+function faceFail(why, err) {
+  console.warn('face tracking off:', why, err || '');
+  faceTrack.why = why;
+  stopFaceTrack('failed');
+}
+
+function onFaceMessage(w, m) {
+  if (faceTrack.worker !== w || !m) return;
+  if (m.t === 'ready') {
+    faceTrack.state = 'running';
+    faceTrack.timer = setInterval(faceTick, 1000 / FACE_TRACK_HZ);
+  } else if (m.t === 'error') faceFail('the face tracker failed', m.msg);
+  else if (m.t === 'face') {
+    faceTrack.busy = false;
+    if (Array.isArray(m.names)) faceTrack.names = m.names;
+    if (!(m.w instanceof Float32Array) || !faceTrack.names) return;
+    faceTrack.frames++;
+    arkitFromMediapipe(faceTrack.names, m.w, faceTrack.w);
+    const now = performance.now();
+    if (now - faceTrack.sentAt < 1000 / FACE_SEND_HZ - 4) return;
+    faceTrack.sentAt = now;
+    const b = encodeFace(faceTrack.w), msg = JSON.stringify({ t: 'f', b });
+    let missed = false;
+    for (const peer of peers.values()) {
+      const dc = peer.rtc?.dc;
+      if (dc?.readyState === 'open' && dc.bufferedAmount < 65536) { try { dc.send(msg); } catch { /* closing */ } }
+      else missed = true;
+    }
+    if (missed) send({ t: 'face', b });             // the server relays it to whoever the channel misses
+  }
+}
+
+function faceTick() {
+  const v = faceTrack.video, w = faceTrack.worker;
+  if (faceTrack.busy || faceTrack.state !== 'running' || !w || !v || v.readyState < 2 || !v.videoWidth || document.hidden) return;
+  if (!peers.size) return;                         // nobody to send to
+  faceTrack.busy = true;
+  const width = Math.min(FACE_W, v.videoWidth), height = Math.max(1, Math.round(width * v.videoHeight / v.videoWidth));
+  createImageBitmap(v, { resizeWidth: width, resizeHeight: height }).then((bmp) => {
+    if (faceTrack.worker !== w) { bmp.close(); return; }
+    w.postMessage({ t: 'frame', bmp, ts: performance.now() }, [bmp]);
+  }).catch(() => { faceTrack.busy = false; });
+}
+
+// "Video face": show people's live webcam on their head instead of their realistic 3D head.
+const faceOpts = { video: !!store.get('videoFace', false) };
+function syncFaceBtn() {
+  const btn = $('faceBtn');
+  if (!btn) return;
+  btn.setAttribute('aria-pressed', String(faceOpts.video));
+  btn.title = faceOpts.video ? 'Video face: their webcam on their head (click for the 3D face)'
+                             : '3D face: their realistic head, moving with their expressions (click for their webcam)';
 }
 
 function startPoseTrack() {
@@ -2736,6 +3064,7 @@ function onMyAvatar(info) {
       // was building): that key claims nothing of mine any more.
       const held = session.get('rc.avatar');
       if (held && typeof held.aid === 'string' && info.url !== `/avatars/${held.aid}.bin`) session.del('rc.avatar');
+      loadSelfBody(info.url);
       if (was === 'building' && fresh) {
         const extra = mine.kind === 'standin' ? ` (${mine.note || 'a simple stand-in body'})` : '';
         toast('Your full body is ready — the others now see all of you' + extra);
@@ -2751,6 +3080,7 @@ function onMyAvatar(info) {
     case 'none':                                   // another tab of mine took it over, or my claim found nothing
       Object.assign(mine, { status: 'none', url: null, kind: '' });
       session.del('rc.avatar');
+      selfBody.gen++; disposeSelfBody(); Object.assign(selfBody, { state: 'none', url: null });
       if (was === 'building') setBodyStatus('');
       // The body this tab had is gone (the server restarted, or it was kept too long unclaimed):
       // offer a new one as on a first visit, or say so when it went during the call.
@@ -4439,6 +4769,12 @@ $('holoBtn').addEventListener('click', () => {
   if (holo.want && !local.video) toast('Turn your camera on to appear as a hologram');
 });
 $('micBtn').addEventListener('click', () => { if (!zoom) setLocal('audio', !shownOn('audio')); });
+$('faceBtn')?.addEventListener('click', () => {
+  faceOpts.video = !faceOpts.video;
+  store.set('videoFace', faceOpts.video);
+  syncFaceBtn();
+});
+syncFaceBtn();
 $('photoBtn').addEventListener('click', togglePhoto);
 $('inviteClose').addEventListener('click', () => togglePanel('invitePop', false));
 
