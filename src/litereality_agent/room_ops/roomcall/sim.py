@@ -89,6 +89,11 @@ ESCAPE_MARGIN = 1.0
 # Nothing a hand can carry weighs more (kg). A backstop for scenes whose building-sized bodies are
 # not recognised as static: pulling at one would shift every wall.
 MAX_GRAB_MASS = 1.0e4
+# An open hand pushing (`push`): the touched point is brought up to the hand's speed along the
+# push, never faster than this (m/s), and a body heavier than PUSH_MASS (kg) gets proportionally
+# less of it, so a palm slides a chair but barely nudges a wardrobe.
+PUSH_MAX_SPEED = 3.0
+PUSH_MASS = 40.0
 # After a version swap, contacts deeper than this (m) are relaxed apart before anyone sees them: a
 # chair carried to where the new version's (bigger) table now stands would otherwise be fired out.
 ADOPT_PENETRATION = 0.001
@@ -226,6 +231,59 @@ class RoomSim:
             grab = self._grabs.get(str(owner))
             if grab is not None:
                 grab.target = np.clip(target, self._bounds[0], self._bounds[1])
+
+    def push(self, owner: str, body: int, point_world: Sequence[float],
+             velocity: Sequence[float]) -> bool:
+        """An open hand moving at `velocity` meets `body` at `point_world`: if the body's point is
+        slower than the hand along the hand's motion, it gets the one impulse (through MuJoCo's
+        mass matrix, so a door swings about its hinge and a drawer slides on its rail) that brings
+        that point up to the hand's speed. A hand never pulls (it only adds speed along its own
+        motion) and never holds. Returns whether anything was pushed."""
+        if isinstance(body, bool):
+            return False
+        try:
+            b = operator.index(body)
+        except TypeError:
+            return False
+        point, vel = _vec3(point_world), _vec3(velocity)
+        if point is None or vel is None:
+            return False
+        speed = float(np.linalg.norm(vel))
+        if speed < 1e-3:
+            return False
+        n = vel / speed
+        speed = min(speed, PUSH_MAX_SPEED)
+        with self._lock:
+            if b not in self._grabbable:
+                return False
+            m, d = self.model, self.data
+            driver = self._driver[b]
+            if int(m.body_mocapid[driver]) >= 0:
+                return False
+            rot = d.xmat[b].reshape(3, 3)
+            local = rot.T @ (point - d.xpos[b])
+            reach = self._reach[b]
+            norm = float(np.linalg.norm(local))
+            if norm > reach:
+                local *= reach / norm
+            anchor = d.xpos[b] + rot @ local
+            mujoco.mj_jac(m, d, self._jacp, self._jacr, anchor, b)
+            jn = (n @ self._jacp).reshape(1, -1)             # the point's speed along n, per qvel
+            dv = speed - float(jn @ d.qvel)
+            if dv <= 0:
+                return False
+            minv_jt = np.zeros((1, m.nv))
+            mujoco.mj_solveM(m, d, minv_jt, jn)
+            k = float(jn @ minv_jt.T)                        # 1 / effective mass along n
+            if not (k > 1e-9 and math.isfinite(k)):
+                return False
+            mass = float(m.body_subtreemass[driver])
+            share = min(1.0, PUSH_MASS / mass) if mass > 0 else 1.0
+            dq = minv_jt.reshape(-1) * (dv * share / k)
+            if not np.all(np.isfinite(dq)):
+                return False
+            d.qvel[:] += dq
+            return True
 
     def release(self, owner: str) -> None:
         """Let go. The body keeps its velocity, which is what makes a throw a throw."""

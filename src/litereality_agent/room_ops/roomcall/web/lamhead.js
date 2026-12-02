@@ -56,8 +56,57 @@ export function parseLamh(buf) {
 }
 
 const ENC = { lnScaleMin: -10, lnScaleMax: -1 };
-const NECK_FADE = [0.13, 0.17];
-const FAINT = 26;                                  // opacity (of 255) under which a splat is dropped                    // m under the eyes: fully shown .. gone
+const NECK_FADE = [0.13, 0.17];                    // m under the eyes: fully shown .. gone
+const FAINT = 26;                                  // opacity (of 255) under which a splat is dropped
+// The back and sides of the neck under the skull (behind NAPE_Z m behind the eyes, or more than
+// NAPE_X m to a side) fade out sooner, between NAPE_FADE m under the eyes: LAM guesses them from a
+// front photo as a dark mass (hair, the photo's backdrop) that showed as a smudge behind the
+// body's neck and collar. The front of the neck keeps NECK_FADE.
+const NAPE_FADE = [0.05, 0.09], NAPE_Z = 0.05, NAPE_X = 0.05;
+// Below the ears nothing of a head is wider than EAR_X m from the middle: hair LAM spread out
+// there (behind an ear, over the collar) fades out between EAR_FADE m under the eyes.
+const EAR_X = 0.075, EAR_FADE = [0.03, 0.07];
+// A splat with fewer than LONE_N others within LONE_R m is a stray: once the faint splats around
+// them are gone, LAM's leftover opaque ones behind the head float as dark dots.
+const LONE_R = 0.015, LONE_N = 4;
+
+const ramp = (v, lo, hi) => (v >= hi ? 1 : v <= lo ? 0 : (v - lo) / (hi - lo));
+
+/** Per splat, how much of it is shown (0..1): faint, stray, neck and nape splats go. */
+export function lamKeep(head) {
+  const n = head.n, P = head.pos, C = head.rgba, ex = head.eyes[0], ey = head.eyes[1], ez = head.eyes[2];
+  const keep = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (C[4 * i + 3] < FAINT) continue;
+    const dy = P[3 * i + 1] - ey, dz = P[3 * i + 2] - ez;
+    let k = ramp(dy, -NECK_FADE[1], -NECK_FADE[0]);
+    const ax = Math.abs(P[3 * i] - ex);
+    if (dz < -NAPE_Z || ax > NAPE_X) k *= ramp(dy, -NAPE_FADE[1], -NAPE_FADE[0]);
+    if (ax > EAR_X) k *= ramp(dy, -EAR_FADE[1], -EAR_FADE[0]);
+    keep[i] = k;
+  }
+  const cell = new Map(), key = (x, y, z) => `${x},${y},${z}`, g = (v) => Math.floor(v / LONE_R);
+  for (let i = 0; i < n; i++) {
+    if (!keep[i]) continue;
+    const k = key(g(P[3 * i]), g(P[3 * i + 1]), g(P[3 * i + 2]));
+    let l = cell.get(k);
+    if (!l) cell.set(k, (l = []));
+    l.push(i);
+  }
+  const lone = [];
+  for (let i = 0; i < n; i++) {
+    if (!keep[i]) continue;
+    const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2], cx = g(x), cy = g(y), cz = g(z);
+    let c = 0;
+    for (let a = -1; a <= 1 && c < LONE_N; a++) for (let b = -1; b <= 1 && c < LONE_N; b++) for (let d = -1; d <= 1 && c < LONE_N; d++) {
+      const l = cell.get(key(cx + a, cy + b, cz + d));
+      if (l) for (const j of l) if (j !== i && Math.hypot(x - P[3 * j], y - P[3 * j + 1], z - P[3 * j + 2]) < LONE_R && ++c >= LONE_N) break;
+    }
+    if (c < LONE_N) lone.push(i);
+  }
+  for (const i of lone) keep[i] = 0;
+  return keep;
+}
 
 /** The head as one Spark SplatMesh (its own frame; the caller sets the transform), plus what
  *  `deformLam` needs. */
@@ -66,14 +115,13 @@ export function makeLamMesh(SPARK, head) {
   const packedArray = new Uint32Array(maxSplats * 4);
   const P = head.pos, S = head.scale, R = head.rot, C = head.rgba;
   // The neck below the chin fades out: the body has its own, and a photo's collar or scarf baked
-  // into LAM's neck would otherwise ring the body's.
-  const y0 = head.eyes[1] - NECK_FADE[0], y1 = head.eyes[1] - NECK_FADE[1];
+  // into LAM's neck would otherwise ring the body's. Faint splats go too: LAM leaves
+  // near-transparent ones around the silhouette (it was trained on a white background), which
+  // over a room show as grey dots around the head.
+  const keep = lamKeep(head);
   for (let i = 0; i < n; i++) {
-    // Faint splats go too: LAM leaves near-transparent ones around the silhouette (it was trained
-    // on a white background), which over a room show as grey dots around the head.
-    const y = P[3 * i + 1], keep = C[4 * i + 3] < FAINT ? 0 : y >= y0 ? 1 : y <= y1 ? 0 : (y - y1) / (y0 - y1);
-    SPARK.setPackedSplat(packedArray, i, P[3 * i], y, P[3 * i + 2], S[3 * i], S[3 * i + 1], S[3 * i + 2],
-      R[4 * i + 1], R[4 * i + 2], R[4 * i + 3], R[4 * i], keep * C[4 * i + 3] / 255, C[4 * i] / 255, C[4 * i + 1] / 255, C[4 * i + 2] / 255, ENC);
+    SPARK.setPackedSplat(packedArray, i, P[3 * i], P[3 * i + 1], P[3 * i + 2], S[3 * i], S[3 * i + 1], S[3 * i + 2],
+      R[4 * i + 1], R[4 * i + 2], R[4 * i + 3], R[4 * i], keep[i] * C[4 * i + 3] / 255, C[4 * i] / 255, C[4 * i + 1] / 255, C[4 * i + 2] / 255, ENC);
   }
   const packed = new SPARK.PackedSplats({ packedArray, numSplats: n, splatEncoding: ENC });
   const mesh = new SPARK.SplatMesh({ packedSplats: packed, splatEncoding: ENC, lod: false, enableLod: false,

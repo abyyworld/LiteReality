@@ -110,6 +110,24 @@ def test_grabbing_the_cabinet_door_and_drawer(sim, model):
     assert len(sim.snapshot()["grabs"]) == 2
 
 
+def test_an_open_hand_pushes_a_chair_and_swings_a_door_but_never_pulls(sim, model):
+    chair, door = _body(model, "chair_1"), _body(model, "room_door")
+    start = sim.data.xpos[chair].copy()
+    seat = _world(sim, chair, [0.0, 0.0, 0.3])
+    assert sim.push("eve", chair, seat, [1.5, 0.0, 0.0])
+    sim.step_realtime(1.0, max_steps=1000)
+    assert float(sim.data.xpos[chair][0] - start[0]) > 0.03      # slid (or tipped) away from the hand
+    assert not sim._grabs                                         # a push holds nothing
+    handle = _world(sim, door, [-0.06, 0.80, 1.0])
+    assert sim.push("eve", door, handle, [-1.0, 0.0, 0.0])
+    sim.step_realtime(0.3, max_steps=1000)
+    assert abs(_qpos(sim, door)) > 0.05
+    still = _world(sim, chair, [0.0, 0.0, 0.3])
+    assert not sim.push("eve", chair, still, [0.0, 0.0, 0.0])    # a hand at rest does nothing
+    assert not sim.push("eve", 0, still, [1.0, 0.0, 0.0])        # nor on the room itself
+    assert not sim.push("eve", chair, [math.nan, 0, 0], [1.0, 0.0, 0.0])
+
+
 def test_release_lets_a_held_object_fall(sim, model):
     mug = _body(model, "mug")
     rest_z = float(sim.data.xpos[mug][2])

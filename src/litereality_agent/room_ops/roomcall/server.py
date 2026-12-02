@@ -255,6 +255,11 @@ POSE_MODEL = "pose_landmarker_lite.task"
 # mediapipe-models/face_landmarker/face_landmarker/float16/1/), vendored and served like the pose
 # model; its 52 ARKit blendshapes go to the other browsers over the WebRTC data channel.
 FACE_MODEL = "face_landmarker.task"
+# Hands-free grabbing (web/hand_worker.js): the sender's hands are tracked in its own browser by
+# MediaPipe's HandLandmarker (float16, 7.5 MB, Apache-2.0, from storage.googleapis.com/
+# mediapipe-models/hand_landmarker/hand_landmarker/float16/1/), vendored and served like the face
+# model. Nothing about the hands leaves the browser but the grab / move / push messages they make.
+HAND_MODEL = "hand_landmarker.task"
 # Those 52 weights also ride the state frames ("faces": {peer id: base64}) for receivers the data
 # channel does not reach (WebRTC failed between them): one byte each, held FACE_HOLD seconds.
 FACE_B64 = re.compile(r"[A-Za-z0-9+/]{70}==")
@@ -1844,6 +1849,15 @@ class RoomHub:
             target = vec3(message.get("target"))
             if target is not None:
                 room.command("move", peer.id, target)
+        elif kind == "push":
+            # An open hand shoving a body: the hand's velocity at the touched point (MuJoCo frame).
+            body, point, vel = message.get("body"), vec3(message.get("point")), vec3(message.get("vel"))
+            v = message.get("v")
+            if v is not None and v != room.v:
+                return
+            if isinstance(body, int) and not isinstance(body, bool) and point is not None \
+                    and vel is not None:
+                room.command("push", peer.id, body, point, vel)
         elif kind == "release":
             room.command("release", peer.id)
         elif kind == "reset":
@@ -2040,6 +2054,10 @@ def create_app(scene_xml: Path | None = None, *, model: mujoco.MjModel | None = 
     async def face_worker_js() -> Response:
         return file_response("face_worker.js", JS)
 
+    @app.get("/hand_worker.js")
+    async def hand_worker_js() -> Response:
+        return file_response("hand_worker.js", JS)
+
     @app.get("/lamhead.js")
     async def lamhead_js() -> Response:
         return file_response("lamhead.js", JS)
@@ -2100,6 +2118,11 @@ def create_app(scene_xml: Path | None = None, *, model: mujoco.MjModel | None = 
     async def face_model(request: Request) -> Response:
         """The face tracker's model (realistic heads: the sender's expressions)."""
         return model_response(FACE_MODEL, request)
+
+    @app.get("/" + HAND_MODEL)
+    async def hand_model(request: Request) -> Response:
+        """The hand tracker's model (hands-free grabbing and pushing)."""
+        return model_response(HAND_MODEL, request)
 
     def avatar_error(status: int, message: str, retry: int | None = None) -> Response:
         body: dict = {"error": message}

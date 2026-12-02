@@ -91,6 +91,7 @@ const AVATAR_URL = /^\/avatars\/a[0-9a-f]{16}\.bin$/;
 // video face stays as the fallback, and as a choice ("Video face").
 const HEAD_URL = /^\/avatars\/a[0-9a-f]{16}\.lamh$/;
 const FACE_MODEL = '/face_landmarker.task';
+const HAND_MODEL = '/hand_landmarker.task';
 const FACE_TRACK_HZ = 30, FACE_SEND_HZ = 30, FACE_W = 480, FACE_STALE_MS = 1000, FACE_EASE_S = 0.04;
 const STATE_DEAD_MS = 5000, MAX_ICE_RESTARTS = 3;
 const STUN = [{ urls: 'stun:stun.l.google.com:19302' }];
@@ -792,31 +793,26 @@ function stepSelfBody(dt, t) {
   selfBody.meshes.body.mesh.opacity = selfBody.fade;
   if (selfBody.meshes.head) selfBody.meshes.head.mesh.opacity = third.on ? selfBody.fade : 0;
 }
-/** My own body, drawn for me too: look down and you see your torso and legs; with the camera on,
- *  your hands follow your real hands (`moveHands`). Third person (V) adds the head. */
+/** My own body, drawn for me too: look down and you see your torso and legs. Third person (V)
+ *  adds the head. My hands are not drawn: with the camera on, a light outline of each tracked
+ *  hand is (`drawHands`). */
 function makeSelf() {
   // Until my real body is built (and wherever it cannot be drawn), a faint, slim stand-in: looking
   // down it hints where my body is without a solid blob filling the bottom of the view.
   const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(me.color || '#888888'), roughness: 0.55,
                                                transparent: true, opacity: SELF_STANDIN_OPACITY, depthWrite: false });
-  // My hands are never drawn (hand tracking is too weak to show); the spheres stay, invisible,
-  // because grabbing aims with them (`moveHands`, `aimHand`).
-  const handMat = mat.clone();
-  handMat.visible = false;
   const root = new THREE.Group();
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.4, 6, 16), mat);
   torso.position.set(0, -0.64, 0.1);               // behind the eyes, so it never fills the view
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), mat);
-  const hands = [0, 1].map(() => new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), handMat));
-  root.add(torso, head, ...hands);
+  root.add(torso, head);
   for (const x of [-0.08, 0.08]) {
     const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, EYE - 0.95 - 0.14, 4, 12), mat);
     leg.position.set(x, -(0.95 + EYE) / 2, 0.1);
     root.add(leg);
   }
-  for (const h of hands) h.visible = false;
   scene.add(root);
-  return { root, head, hands, mat, handMat };
+  return { root, head, mat };
 }
 function placeThirdPerson() {
   if (!joined) return;
@@ -892,7 +888,7 @@ function offered(id) {
 
 function setHover(id) {
   if (id === hoverBody) return;
-  if (hoverBody !== null && hoverBody !== grab?.body) setHighlight(hoverBody, false);
+  if (hoverBody !== null && hoverBody !== grab?.body && !handHover.has(hoverBody)) setHighlight(hoverBody, false);
   hoverBody = id;
   if (id !== null) setHighlight(id, true);
   canvas.classList.toggle('can-grab', id !== null && !grab);
@@ -914,7 +910,7 @@ function startGrab(hit, pointerId, x, y) {
 function endGrab(sendRelease = true) {
   if (!grab) return;
   if (sendRelease) { send({ t: 'move', target: grabTarget() }); send({ t: 'release' }); }
-  if (grab.body !== hoverBody) setHighlight(grab.body, false);
+  if (grab.body !== hoverBody && !handHover.has(grab.body)) setHighlight(grab.body, false);
   grab = null;
   canvas.classList.remove('grabbing');
 }
@@ -1678,12 +1674,25 @@ if (params.get('debug') === '1') {
                faceAge: p.faceAt ? Math.round(performance.now() - p.faceAt) : null };
     }),
     pitch(p) { walker.pitch = clamp(+p || 0, -PITCH_LIMIT, PITCH_LIMIT); return walker.pitch; },
+    // Hands without a camera: one tracker result, as hand_worker.js gives it ([{image: 63 numbers,
+    // world: 63, right}], W x H pixels), and my distance from the camera as the pose tracker would.
+    feedHands(list, W = 640, H = 480, bodyZ = HAND_BODY_Z) {
+      handTrack.bodyZ = bodyZ; handTrack.bodyAt = performance.now();
+      onHands(list.map((h) => ({ image: Float32Array.from(h.image), world: Float32Array.from(h.world), right: !!h.right })),
+              W, H, performance.now());
+      return [...handTrack.hands.values()].map((h) => ({ key: h.key, grip: +h.grip.toFixed(2), closed: h.closed,
+        depth: +h.depth.toFixed(2), z: +h.z.toFixed(3), sx: Math.round(h.sx), sy: Math.round(h.sy),
+        hit: h.hit && { body: h.hit.body, d: +h.hit.distance.toFixed(2) }, near: h.near, held: isHandGrab(h) }));
+    },
+    hands: () => ({ state: handTrack.state, frames: handTrack.frames, ms: +handTrack.ms.toFixed(1), why: handTrack.why,
+                    bodyZ: +handTrack.bodyZ.toFixed(2), n: handTrack.hands.size, grab: grab && { body: grab.body, by: grab.pointerId } }),
     self: () => ({ state: selfBody.state, fade: selfBody.fade, standin: third.me ? third.me.mat.visible : null }),
     // An expression on every realistic head ({jawOpen: 1, ...}), or null for the live ones.
     setFace(o) {
       debugFaceW = o ? Float32Array.from(ARKIT, (n) => +o[n] || 0) : null;
       return !!debugFaceW;
     },
+    parts(o) { debugParts = o || null; return debugParts; },
     face: () => ({ state: faceTrack.state, frames: faceTrack.frames, why: faceTrack.why,
                    w: Object.fromEntries(ARKIT.map((n, k) => [n, Math.round(faceTrack.w[k] * 100) / 100]).filter(([, v]) => v > 0.05)) }),
     faceThem(dist = 2.2, turn = 0) {              // turn: radians around them from their front
@@ -1785,6 +1794,8 @@ async function loadBody(peer, url, kind) {
 }
 
 let debugFaceW = null;                             // ?debug=1: an expression forced on every head
+const BODY_UNDER_LAM = 0.13;                       // m: LAM's head is whole down to this under the eyes
+let debugParts = null;                             // ?debug=1: {body, head, lam} false hides that part
 /** A peer's realistic head (LAMH). Kept across body swaps; gone with `disposeBody`. */
 async function loadHead(peer, url) {
   const b = peer.body;
@@ -1879,8 +1890,13 @@ function installBody(peer, SPARK, av) {
   disposeBodyMeshes(b);
   const n = Math.min(av.count, perAvatarSplats());
   const scaleK = Math.min(2.5, Math.sqrt(av.count / n));   // a thinned body stays covered
+  // The head part (it fades out under a realistic or video face) is the splats skinned to the
+  // head, plus anything of the body's as high as LAM's own head reaches (`BODY_UNDER_LAM` under
+  // the eyes): LHM skins the lower back of the head and the hair at the nape to the neck, and
+  // those showed as a dark smudge behind the realistic head.
   const head = headMask(av.skin, n), bodyIdx = [], headIdx = [];
-  for (let i = 0; i < n; i++) (head[i] ? headIdx : bodyIdx).push(i);
+  const R = av.rest, eyeY = av.names.length >= 25 ? (R[3 * 23 + 1] + R[3 * 24 + 1]) / 2 : R[3 * 15 + 1] + 0.08;
+  for (let i = 0; i < n; i++) (head[i] || av.positions[3 * i + 1] > eyeY - BODY_UNDER_LAM ? headIdx : bodyIdx).push(i);
   let meshes;
   try {
     meshes = { body: bodyIdx.length ? makeMesh(SPARK, av, bodyIdx, scaleK) : null,
@@ -1996,6 +2012,11 @@ function stepBody(peer, dt, t) {
   placeBodyFace(peer, dt, eyes, fwd, lamOn);
   if (b.meshes.body) b.meshes.body.mesh.opacity = b.fade;
   if (b.meshes.head) b.meshes.head.mesh.opacity = b.fade * (1 - b.faceVis) * (1 - (b.lam ? b.lam.fade : 0));
+  if (debugParts) {                                // ?debug=1 `parts`: one part on its own
+    if (b.meshes.body) b.meshes.body.mesh.visible = debugParts.body !== false;
+    if (b.meshes.head) b.meshes.head.mesh.visible = debugParts.head !== false;
+    if (b.lam) b.lam.mesh.visible = debugParts.lam !== false;
+  }
   av.root.updateMatrixWorld();
   av.label.position.copy(av.root.worldToLocal(v.set(out.p[45], out.p[46] + LABEL_OVER_HEAD, out.p[47])));
 }
@@ -2735,41 +2756,20 @@ function noteHips(world, image) {
   if (Math.abs((holo.sent?.hip ?? -1) - f.hip) > 0.03 && performance.now() - holo.sentAt > 500) sendFraming();
 }
 
-/** Hands-free: my hands follow my real hands (pose tracker world landmarks, metres). Reach a
- *  hand forward (arm stretched toward the screen) to grab what that hand points at; it then moves
- *  with the hand. Pull the hand back to let go. */
-const hand = { reach: false, since: 0, idx: 16 };
-const REACH_M = 0.32;
-function moveHands(world, image) {
-  if (!third.me) return;
-  const sh = { x: (world[11].x + world[12].x) / 2, y: (world[11].y + world[12].y) / 2, z: (world[11].z + world[12].z) / 2 };
-  let best = null;
-  [16, 15].forEach((w, k) => {
-    const lm = world[w], m = third.me.hands[k];
-    m.visible = (lm.visibility ?? 1) > 0.5;
-    if (!m.visible) return;
-    // MediaPipe: x to the image right (my left), y down, z toward the camera negative (my front).
-    m.position.set(-(lm.x - sh.x), -0.3 - (lm.y - sh.y), (lm.z - sh.z) * 1.2);
-    const fwd = -(lm.z - sh.z);
-    if (!best || fwd > best.fwd) best = { fwd, m, w };
-  });
-  const now = performance.now(), reach = !!best && best.fwd > REACH_M;
-  if (reach !== hand.reach) { hand.reach = reach; hand.since = now; }
-  if (!joined || now - hand.since < (reach ? 250 : 300)) {
-    if (grab?.pointerId === 'hand' && best) aimHand(best.m);
-    return;
-  }
-  if (reach && !grab) {
-    const p = screenOf(best.m), hit = pick(p.x, p.y);
-    if (hit) startGrab(hit, 'hand', p.x, p.y);
-  } else if (reach && grab?.pointerId === 'hand') aimHand(best.m);
-  else if (!reach && grab?.pointerId === 'hand') endGrab();
+/** How far my body is from my camera (metres), from the pose tracker's shoulders: their width in
+ *  the picture against their real width. A hand's reach into the room is how much nearer the
+ *  camera than my body it is (`handFrame`). */
+function noteBodyDepth(world, image) {
+  const v = poseTrack.video, a = world[11], b = world[12];
+  if (!v?.videoWidth || (a.visibility ?? 1) < 0.5 || (b.visibility ?? 1) < 0.5) return;
+  const W = v.videoWidth, H = v.videoHeight;
+  const px = Math.hypot((image[11].x - image[12].x) * W, (image[11].y - image[12].y) * H);
+  const m = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  if (!(px > 4 && m > 0.15)) return;
+  const z = clamp(handFocal(W) * m / px, 0.25, 2.5);
+  handTrack.bodyZ = handTrack.bodyAt ? handTrack.bodyZ + (z - handTrack.bodyZ) * 0.15 : z;
+  handTrack.bodyAt = performance.now();
 }
-function screenOf(obj) {
-  const v = obj.getWorldPosition(new THREE.Vector3()).project(camera), r = canvas.getBoundingClientRect();
-  return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
-}
-function aimHand(m) { const p = screenOf(m); grab.x = p.x; grab.y = p.y; }
 
 /** Where the head is in the cut-out, to everyone (or one peer whose channel just opened). */
 function sendFraming(only) {
@@ -2819,6 +2819,7 @@ function syncPoseTrack() {
   if (want) maybeAutoBody();
   else if (!want && (poseTrack.state === 'loading' || poseTrack.state === 'running')) stopPoseTrack('off');
   syncFaceTrack();
+  syncHandTrack();
 }
 
 /* ------------------------------------------------------------------ face tracking: my expressions */
@@ -2901,6 +2902,302 @@ function faceTick() {
   }).catch(() => { faceTrack.busy = false; });
 }
 
+/* ------------------------------------------------------------------ hands: grab, throw and push */
+// While I am in a room with my camera on, MediaPipe's HandLandmarker runs on it in a worker
+// (hand_worker.js), both hands, one frame in flight, HAND_TRACK_HZ at most. Each hand becomes a
+// point in the room in front of me: left/right and up/down from where it is in the picture (my
+// view, mirrored like a mirror), depth from how much nearer the camera than my body it is (its
+// size in the picture against its real size, `noteBodyDepth`). Close it (a fist or a pinch) on
+// an object to grab it; it then follows the hand, nearer and farther too; open it to let go, and
+// it flies on with the hand's speed. An open hand moving into an object pushes it (the "push"
+// message: the server brings the touched point up to the hand's speed). Doors and drawers: grab
+// and pull. All landmarks are smoothed with One Euro filters, the grip with hysteresis.
+const HAND_TRACK_HZ = 30, HAND_W = 384, HAND_LOST_MS = 350, HAND_INIT_MS = 30000;
+const HAND_HFOV = 62 * Math.PI / 180;              // a typical webcam's horizontal field of view
+const HAND_GAIN_X = 1.5, HAND_GAIN_Y = 1.7, HAND_CY = 0.6;   // picture -> screen, about my chest
+const HAND_NEAR = 0.45, HAND_REACH_GAIN = 4.5, HAND_FAR = 3.0;  // the hand's depth in the room (m)
+const HAND_BODY_Z = 0.62;                          // my distance from the camera with no pose yet (m)
+const HAND_TOUCH = 0.5;                            // an object this far beyond the hand is in reach (m)
+const GRIP_ON = 0.62, GRIP_OFF = 0.38;             // grip 0 (open) .. 1 (fist/pinch), with hysteresis
+const PUSH_MIN_SPEED = 0.3, PUSH_EVERY_MS = 80, PUSH_CONTACT = 0.1, THROW_MIN_SPEED = 0.5;
+const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11],
+               [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
+
+/** The One Euro filter (Casiez et al. 2012): heavy smoothing at rest, little lag when moving. */
+class OneEuro {
+  constructor(minCut, beta, dCut = 1) { this.minCut = minCut; this.beta = beta; this.dCut = dCut; this.x = null; this.dx = 0; this.t = 0; }
+  f(x, t) {
+    if (this.x === null) { this.x = x; this.t = t; return x; }
+    const dt = Math.max(1e-3, t - this.t);
+    const a = (c) => 1 / (1 + 1 / (2 * Math.PI * c * dt));
+    this.dx += (((x - this.x) / dt) - this.dx) * a(this.dCut);
+    this.x += (x - this.x) * a(this.minCut + this.beta * Math.abs(this.dx));
+    this.t = t;
+    return this.x;
+  }
+}
+
+const handTrack = { state: 'off', worker: null, busy: false, timer: 0, initTimer: 0, video: null, why: '',
+                    frames: 0, ms: 0, bodyZ: HAND_BODY_Z, bodyAt: 0, hands: new Map(), layer: null, ctx: null };
+const handFocal = (W) => W / (2 * Math.tan(HAND_HFOV / 2));
+
+function syncHandTrack() {
+  const want = !!local.video && joined && handTrack.state !== 'failed';
+  if (want && handTrack.state === 'off') startHandTrack();
+  else if (!want && (handTrack.state === 'loading' || handTrack.state === 'running')) stopHandTrack('off');
+}
+
+function startHandTrack() {
+  let w;
+  try { w = new Worker('hand_worker.js', { type: 'module' }); } catch (err) { handFail('no worker', err); return; }
+  Object.assign(handTrack, { state: 'loading', worker: w, busy: false });
+  w.addEventListener('message', (e) => onHandMessage(w, e.data));
+  w.addEventListener('error', (e) => { if (handTrack.worker === w) handFail('the hand tracker stopped', e.message || e); });
+  handTrack.initTimer = setTimeout(() => {
+    if (handTrack.worker === w && handTrack.state === 'loading') handFail('the hand tracker did not start in time');
+  }, HAND_INIT_MS);
+  w.postMessage({ t: 'init', base: MP_BASE, model: HAND_MODEL });
+  if (!handTrack.video) {
+    handTrack.video = document.createElement('video');
+    handTrack.video.muted = true; handTrack.video.playsInline = true; handTrack.video.autoplay = true;
+    $('mediaSink').append(handTrack.video);
+  }
+  handTrack.video.srcObject = new MediaStream([local.video]);
+  handTrack.video.play().catch(() => {});
+}
+
+function stopHandTrack(state) {
+  clearInterval(handTrack.timer); clearTimeout(handTrack.initTimer);
+  handTrack.worker?.terminate();
+  Object.assign(handTrack, { state, worker: null, busy: false, timer: 0, initTimer: 0 });
+  if (handTrack.video) handTrack.video.srcObject = null;
+  for (const h of handTrack.hands.values()) dropHand(h);
+  handTrack.hands.clear();
+}
+
+function handFail(why, err) {
+  console.warn('hand tracking off:', why, err || '');
+  handTrack.why = why;
+  stopHandTrack('failed');
+}
+
+function onHandMessage(w, m) {
+  if (handTrack.worker !== w || !m) return;
+  if (m.t === 'ready') {
+    clearTimeout(handTrack.initTimer);
+    handTrack.state = 'running';
+    handTrack.timer = setInterval(handTick, 1000 / HAND_TRACK_HZ);
+  } else if (m.t === 'error') handFail('the hand tracker failed', m.msg);
+  else if (m.t === 'hands') {
+    handTrack.busy = false;
+    handTrack.frames++;
+    handTrack.ms += ((m.ms || 0) - handTrack.ms) * 0.1;
+    const v = handTrack.video, list = [];
+    for (let h = 0; h < (m.n | 0); h++) {
+      list.push({ image: m.image.subarray(63 * h, 63 * h + 63), world: m.world.subarray(63 * h, 63 * h + 63),
+                  right: !!m.right[h] });
+    }
+    onHands(list, v?.videoWidth || 640, v?.videoHeight || 480, performance.now());
+  }
+}
+
+function handTick() {
+  const v = handTrack.video, w = handTrack.worker;
+  if (handTrack.busy || handTrack.state !== 'running' || !w || !v || v.readyState < 2 || !v.videoWidth || document.hidden) return;
+  handTrack.busy = true;
+  const width = Math.min(HAND_W, v.videoWidth), height = Math.max(1, Math.round(width * v.videoHeight / v.videoWidth));
+  createImageBitmap(v, { resizeWidth: width, resizeHeight: height }).then((bmp) => {
+    if (handTrack.worker !== w) { bmp.close(); return; }
+    w.postMessage({ t: 'frame', bmp, ts: performance.now() }, [bmp]);
+  }).catch(() => { handTrack.busy = false; });
+}
+
+/** One tracker result: each hand (by which hand it is; two of one kind are told apart by where
+ *  they are) is smoothed, placed in the room and acted on. `image`/`world`: 21 x 3 each. */
+function onHands(list, W, H, now) {
+  const t = now / 1000, seen = new Set();
+  // Two hands labelled alike (it happens for a frame or two): the one on the picture's left is my right.
+  if (list.length === 2 && list[0].right === list[1].right) {
+    const r = list[0].image[0] < list[1].image[0] ? 0 : 1;
+    list[r].right = true; list[1 - r].right = false;
+  }
+  for (const it of list) {
+    const key = it.right ? 'R' : 'L';
+    if (seen.has(key)) continue;
+    seen.add(key);
+    let h = handTrack.hands.get(key);
+    if (!h) {
+      h = { key, f: Array.from({ length: 42 }, () => new OneEuro(1.0, 6)), fz: new OneEuro(0.8, 2.5),
+            fg: new OneEuro(3.0, 1.5), pts: new Float32Array(42), grip: 0, closed: false, z: 0,
+            sx: 0, sy: 0, depth: HAND_NEAR, view: new THREE.Vector3(), pos: new THREE.Vector3(),
+            hist: [], hit: null, near: false, held: false, pushAt: 0, pushFlash: 0, seenAt: now };
+      handTrack.hands.set(key, h);
+    }
+    h.seenAt = now;
+    handFrame(h, it.image, it.world, W, H, t, now);
+  }
+  for (const [key, h] of handTrack.hands) {
+    if (!seen.has(key) && now - h.seenAt > HAND_LOST_MS) { dropHand(h); handTrack.hands.delete(key); }
+  }
+}
+
+function handFrame(h, image, world, W, H, t, now) {
+  // Smoothed picture landmarks, in pixels (x mirrored: my right hand moves right on screen).
+  for (let i = 0; i < 21; i++) {
+    h.pts[2 * i] = h.f[2 * i].f((1 - image[3 * i]) * W, t);
+    h.pts[2 * i + 1] = h.f[2 * i + 1].f(image[3 * i + 1] * H, t);
+  }
+  const P = (i) => [h.pts[2 * i], h.pts[2 * i + 1]];
+  const Wd = (i) => [world[3 * i], world[3 * i + 1], world[3 * i + 2]];
+  const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const d2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  // Distance from the camera: pixels per metre along the least foreshortened palm edge.
+  let ppm = 0;
+  for (const [a, b] of [[0, 5], [0, 17], [5, 17], [0, 9]]) {
+    const m = d3(Wd(a), Wd(b));
+    if (m > 0.02) ppm = Math.max(ppm, Math.hypot((image[3 * a] - image[3 * b]) * W, (image[3 * a + 1] - image[3 * b + 1]) * H) / m);
+  }
+  if (ppm > 0) h.z = h.fz.f(clamp(handFocal(W) / ppm, 0.1, 2.5), t);
+  const bodyZ = now - handTrack.bodyAt < 3000 ? handTrack.bodyZ : HAND_BODY_Z;
+  const reach = clamp(bodyZ - h.z, 0, 0.8);
+  h.depth = clamp(HAND_NEAR + Math.max(0, reach - 0.08) * HAND_REACH_GAIN, HAND_NEAR, HAND_FAR);
+  // Grip: fingertips curled toward the wrist, or thumb and index pinched.
+  const palm = d3(Wd(0), Wd(9)) || 0.09;
+  const curl = [8, 12, 16, 20].reduce((s, i) => s + d3(Wd(i), Wd(0)), 0) / (4 * palm);
+  const pinch = d3(Wd(4), Wd(8)) / palm;
+  const g = Math.max(clamp((1.7 - curl) / 0.6, 0, 1), clamp((0.55 - pinch) / 0.3, 0, 1));
+  h.grip = clamp(h.fg.f(g, t), 0, 1);
+  // Palm centre on screen.
+  let cx = 0, cy = 0;
+  for (const i of [0, 5, 9, 13, 17]) { cx += h.pts[2 * i] / 5; cy += h.pts[2 * i + 1] / 5; }
+  const r = canvas.getBoundingClientRect();
+  const u = clamp(0.5 + (cx / W - 0.5) * HAND_GAIN_X, 0.02, 0.98), v = clamp(0.5 + (cy / H - HAND_CY) * HAND_GAIN_Y, 0.02, 0.98);
+  h.sx = r.left + u * r.width; h.sy = r.top + v * r.height;
+  h.cx = cx; h.cy = cy; h.palmPx = d2(P(0), P(9));
+  // The hand in the room: on the ray through its screen point, `depth` along it. Its velocity is
+  // taken in my view's frame (turning my head does not sweep it into things), then turned to world.
+  setNdc(h.sx, h.sy);
+  const dir = raycaster.ray.direction.clone();
+  h.pos.copy(camera.position).addScaledVector(dir, h.depth);
+  h.view.copy(dir).multiplyScalar(h.depth).applyQuaternion(camera.quaternion.clone().invert());
+  h.hist.push({ t: now, p: h.view.clone() });
+  while (h.hist.length > 2 && now - h.hist[0].t > 160) h.hist.shift();
+  handAct(h, dir, now);
+}
+
+/** The hand's velocity in the room (three frame, m/s), over its last ~150 ms. */
+function handVel(h) {
+  const a = h.hist[0], b = h.hist[h.hist.length - 1];
+  if (!a || b === a || b.t - a.t < 20) return new THREE.Vector3();
+  return b.p.clone().sub(a.p).divideScalar((b.t - a.t) / 1000).applyQuaternion(camera.quaternion);
+}
+
+const isHandGrab = (h) => grab?.pointerId === 'hand' + h.key;
+const dirToMj = (v) => [r3(v.x), r3(-v.z), r3(v.y)];
+
+function handAct(h, dir, now) {
+  const wasClosed = h.closed;
+  if (!h.closed && h.grip > GRIP_ON) h.closed = true;
+  else if (h.closed && h.grip < GRIP_OFF) h.closed = false;
+  if (!joined) return;
+  if (isHandGrab(h)) {
+    if (!h.closed) { handRelease(h, true); return; }
+    grab.x = h.sx; grab.y = h.sy;
+    grab.dist = clamp(h.dist0 + (h.depth - h.depth0), HOLD_MIN, HOLD_MAX);
+    return;
+  }
+  // What is under the hand, and whether the hand has reached it.
+  const hit = pick(h.sx, h.sy);
+  h.hit = hit;
+  h.near = !!hit && hit.distance <= h.depth + HAND_TOUCH;
+  if (h.closed && !wasClosed && h.near && !grab) {
+    startGrab(hit, 'hand' + h.key, h.sx, h.sy);
+    grab.dist = clamp(hit.distance, HOLD_MIN, HOLD_MAX);
+    h.dist0 = grab.dist; h.depth0 = h.depth; h.held = true;
+    return;
+  }
+  // An open hand at the surface and moving into it pushes it.
+  if (!h.closed && hit && hit.distance <= h.depth + PUSH_CONTACT && now - h.pushAt > PUSH_EVERY_MS) {
+    const vel = handVel(h);
+    if (vel.dot(dir) > PUSH_MIN_SPEED) {
+      send({ t: 'push', v: shown?.v, body: hit.body, point: threeToMj(hit.point), vel: dirToMj(vel) });
+      h.pushAt = now; h.pushFlash = now;
+    }
+  }
+  syncHandHover();
+}
+
+/** Let go of what this hand holds; `thrown`: with the hand's speed. */
+function handRelease(h, thrown) {
+  if (!isHandGrab(h)) return;
+  const body = grab.body, target = grabTarget(), vel = handVel(h);
+  endGrab(true);
+  h.held = false;
+  if (thrown && vel.length() > THROW_MIN_SPEED) send({ t: 'push', v: shown?.v, body, point: target, vel: dirToMj(vel) });
+}
+
+function dropHand(h) {
+  if (isHandGrab(h)) handRelease(h, false);
+  h.hit = null; h.near = false;
+  syncHandHover();
+}
+
+/** Objects in reach of a hand glow like the mouse's hover does. */
+let handHover = new Set();
+function syncHandHover() {
+  const want = new Set();
+  for (const h of handTrack.hands.values()) if (h.near && h.hit && !isHandGrab(h)) want.add(h.hit.body);
+  for (const id of handHover) if (!want.has(id) && id !== hoverBody && id !== grab?.body) setHighlight(id, false);
+  for (const id of want) if (!handHover.has(id)) setHighlight(id, true);
+  handHover = want;
+}
+
+/** Each frame: a light outline of each tracked hand where it is on screen, sized by its depth,
+ *  and a ring at its palm: white, blue when an object is in reach, filled while holding. */
+function drawHands(now) {
+  let c = handTrack.layer;
+  const any = handTrack.hands.size > 0;
+  if (!c) {
+    if (!any) return;
+    c = handTrack.layer = document.createElement('canvas');
+    c.className = 'hand-layer';
+    c.setAttribute('aria-hidden', 'true');
+    canvas.after(c);
+    handTrack.ctx = c.getContext('2d');
+  }
+  const dpr = Math.min(devicePixelRatio || 1, 2), r = canvas.getBoundingClientRect();
+  const Wc = Math.round(r.width * dpr), Hc = Math.round(r.height * dpr);
+  if (c.width !== Wc || c.height !== Hc) { c.width = Wc; c.height = Hc; }
+  const g = handTrack.ctx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, Wc, Hc);
+  if (!any || !joined) return;
+  g.setTransform(dpr, 0, 0, dpr, -r.left * dpr, -r.top * dpr);
+  const focal = (r.height / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  for (const h of handTrack.hands.values()) {
+    if (now - h.seenAt > HAND_LOST_MS) continue;
+    const held = isHandGrab(h), near = h.near && !held;
+    // A real palm (wrist to middle knuckle ~9 cm) at the hand's depth, a little smaller, and never
+    // too small to read.
+    const k = Math.max(0.8 * 0.09 * focal / h.depth, 34) / Math.max(h.palmPx, 1);
+    const X = (i) => h.sx + (h.pts[2 * i] - h.cx) * k, Y = (i) => h.sy + (h.pts[2 * i + 1] - h.cy) * k;
+    const col = held || near ? '120,170,255' : '255,255,255';
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = `rgba(0,0,0,${held ? 0.25 : 0.18})`; g.lineWidth = 4;
+    g.beginPath();
+    for (const [a, b] of BONES) { g.moveTo(X(a), Y(a)); g.lineTo(X(b), Y(b)); }
+    g.stroke();
+    g.strokeStyle = `rgba(${col},${held ? 0.75 : near ? 0.6 : 0.4})`; g.lineWidth = 2;
+    g.stroke();
+    const ring = Math.max(10, 0.03 * focal / h.depth);
+    const flash = now - h.pushFlash < 180 ? 1 - (now - h.pushFlash) / 180 : 0;
+    g.beginPath(); g.arc(h.sx, h.sy, ring * (1 + 0.5 * flash) * (h.closed ? 0.75 : 1), 0, Math.PI * 2);
+    if (held) { g.fillStyle = `rgba(${col},0.45)`; g.fill(); }
+    g.strokeStyle = `rgba(${col},${held || near ? 0.95 : 0.55})`; g.lineWidth = held ? 3 : 2;
+    g.stroke();
+  }
+}
+
 // "Video face": show people's live webcam on their head instead of their realistic 3D head.
 const faceOpts = { video: !!store.get('videoFace', false) };
 function syncFaceBtn() {
@@ -2963,7 +3260,7 @@ function onPoseMessage(w, m) {
         image.push({ x: m.image[2 * i], y: m.image[2 * i + 1] });
       }
       noteHips(world, image);
-      moveHands(world, image);
+      noteBodyDepth(world, image);
       autoBodyFrame(world, image, now);
       const dt = poseTrack.lastAt ? clamp((now - poseTrack.lastAt) / 1000, 1e-3, 0.5) : 1 / POSE_TRACK_HZ;
       poseTrack.lastAt = now;
@@ -4658,6 +4955,7 @@ function showJoinError(msg, fatal) {
   if (fatal) {
     $('join').hidden = false; $('hud').hidden = true;
     joined = false; welcomed = false;
+    syncHandTrack();
     $('joinBtn').disabled = false; $('joinBtn').textContent = 'Try again';
   }
 }
@@ -4704,6 +5002,7 @@ $('joinForm').addEventListener('submit', async (e) => {
   const j = rooms.join;
   rooms.want = j?.tiles && j.choice !== j.current ? j.choice : '';
   joined = true;
+  syncHandTrack();
   // The controls, once per browser, so a first-timer knows how to move.
   try { if (!localStorage.getItem('lr-help-seen')) { localStorage.setItem('lr-help-seen', '1'); togglePanel('help'); } } catch { /* storage blocked */ }
   $('joinError').hidden = true;
@@ -4871,6 +5170,7 @@ function frame() {
   stepAvatars(dt, Math.min(raw, 0.5));
   stepGrabLines();
   updateGrabTarget(now);
+  drawHands(now);
 
   if (hoverAt && !grab && gesture === 'none' && now - hoverPickedAt > 70) {
     setHover(pick(hoverAt.x, hoverAt.y)?.body ?? null);   // occluded: no grab cursor through walls
