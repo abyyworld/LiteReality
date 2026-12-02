@@ -25,13 +25,15 @@ M = A.manhattan(src)
 # can be a wall), else the axis with the most splats packed at its two ends (floor and ceiling).
 # Its sign puts the denser end (the floor, with the furniture) at the bottom.
 import argparse
-ap = argparse.ArgumentParser(); ap.add_argument("--up", type=int, default=-1); arg = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("--up", type=int, default=-1); ap.add_argument("--flip", action="store_true"); arg = ap.parse_args()
 def ends(v):
     h, _ = np.histogram(src @ v, 60); return h[:6].sum() / h.sum(), h[-6:].sum() / h.sum()
 k = arg.up if arg.up >= 0 else int(np.argmax([sum(ends(m)) for m in M]))
 up = M[k]
 lo_end, hi_end = ends(up)
 if hi_end > lo_end:
+    up = -up
+if arg.flip:
     up = -up
 print("extents", np.round(ext(src @ M.T), 2), "up", np.round(up, 2))
 s0 = ext(dst)[2] / ext(src @ M.T).min()
