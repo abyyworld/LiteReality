@@ -1,0 +1,109 @@
+{
+ "gpu": "H100 (Modal)",
+ "model": "StreamDiffusionV2 Wan2.1-T2V-1.3B causal DMD v2v",
+ "default_size": "480x832",
+ "note": "fps = end-to-end pipeline (encode+DiT+decode) from --profile; nl_* = normalize_latents + descriptive prompt; tae = TAEHV decoder; s1/s2 = denoising steps; _352 = 352x640",
+ "render_guide_ms_per_frame_L40S": "18-21 at 1280x720",
+ "runs": [
+  {
+   "name": "n045_s2",
+   "rc": 0,
+   "wall_s": 106.2,
+   "fps": 16.8907,
+   "dit_fps": 40.6206,
+   "enc_fps": 78.8903,
+   "dec_fps": 47.0416,
+   "chunk_s_median": 0.2335
+  },
+  {
+   "name": "n06_s1",
+   "rc": 0,
+   "wall_s": 81.4,
+   "fps": 19.2778,
+   "dit_fps": 57.6959,
+   "enc_fps": 79.2945,
+   "dec_fps": 47.42,
+   "chunk_s_median": 0.205
+  },
+  {
+   "name": "n06_s2",
+   "rc": 0,
+   "wall_s": 90.3,
+   "fps": 17.169,
+   "dit_fps": 41.8193,
+   "enc_fps": 79.2586,
+   "dec_fps": 47.3514,
+   "chunk_s_median": 0.2309
+  },
+  {
+   "name": "n06_s2_tae",
+   "rc": 0,
+   "wall_s": 81.2,
+   "fps": 23.0755,
+   "dit_fps": 41.8563,
+   "enc_fps": 79.1276,
+   "dec_fps": 169.8413,
+   "chunk_s_median": 0.1728
+  },
+  {
+   "name": "n075_s2",
+   "rc": 0,
+   "wall_s": 82.7,
+   "fps": 17.2187,
+   "dit_fps": 42.1647,
+   "enc_fps": 79.1961,
+   "dec_fps": 47.3438,
+   "chunk_s_median": 0.2304
+  },
+  {
+   "name": "nl_n035",
+   "rc": 0,
+   "wall_s": 83.5,
+   "fps": 14.7687,
+   "dit_fps": 31.1693,
+   "enc_fps": 78.8831,
+   "dec_fps": 46.7537,
+   "chunk_s_median": 0.2663
+  },
+  {
+   "name": "nl_n05",
+   "rc": 0,
+   "wall_s": 101.6,
+   "fps": 14.4677,
+   "dit_fps": 32.4081,
+   "enc_fps": 78.8499,
+   "dec_fps": 46.6538,
+   "chunk_s_median": 0.2698
+  },
+  {
+   "name": "nl_n05_tae_s1",
+   "rc": 0,
+   "wall_s": 78.4,
+   "fps": 21.6566,
+   "dit_fps": 40.9735,
+   "enc_fps": 79.0057,
+   "dec_fps": 162.5003,
+   "chunk_s_median": 0.18
+  },
+  {
+   "name": "nl_n05_tae_s1_352",
+   "rc": 0,
+   "wall_s": 78.5,
+   "fps": 25.5471,
+   "dit_fps": 42.4193,
+   "enc_fps": 135.4592,
+   "dec_fps": 169.2797,
+   "chunk_s_median": 0.153
+  },
+  {
+   "name": "nl_n065_fix",
+   "rc": 0,
+   "wall_s": 83.6,
+   "fps": 13.7575,
+   "dit_fps": 30.7697,
+   "enc_fps": 78.1243,
+   "dec_fps": 46.4963,
+   "chunk_s_median": 0.2868
+  }
+ ]
+}

@@ -1,0 +1,75 @@
+{
+ "frames": 167,
+ "fps": 23.976023976023978,
+ "image": [
+  1920,
+  1080
+ ],
+ "shoulder_width_px_median": 502.232177734375,
+ "face_detected": 1.0,
+ "mp_hand_detected": {
+  "L": 0.09580838680267334,
+  "R": 0.13173653185367584
+ },
+ "rtmw_hand_detected": {
+  "L": 0.31137724550898205,
+  "R": 0.3712574850299401
+ },
+ "wrist_in_image_rtmw": {
+  "L": 0.9041916167664671,
+  "R": 0.9700598802395209
+ },
+ "mp_wrist_visibility_gt_0.5": {
+  "L": 0.03592814371257485,
+  "R": 0.07784431137724551
+ },
+ "mp_vs_rtmw_body": {
+  "L_shoulder": {
+   "frames": 167,
+   "median_pct_shoulder": 5.6,
+   "p90_pct_shoulder": 6.5
+  },
+  "R_shoulder": {
+   "frames": 167,
+   "median_pct_shoulder": 7.7,
+   "p90_pct_shoulder": 8.8
+  },
+  "L_elbow": {
+   "frames": 11,
+   "median_pct_shoulder": 32.5,
+   "p90_pct_shoulder": 45.0
+  },
+  "R_elbow": {
+   "frames": 0
+  },
+  "L_wrist": {
+   "frames": 2
+  },
+  "R_wrist": {
+   "frames": 11,
+   "median_pct_shoulder": 8.9,
+   "p90_pct_shoulder": 78.9
+  }
+ },
+ "mp_vs_rtmw_hands": {
+  "L": {
+   "frames": 16,
+   "median_pct_palm": 239.9,
+   "fingertips_median_pct_palm": 145.8
+  },
+  "R": {
+   "frames": 22,
+   "median_pct_palm": 140.5,
+   "fingertips_median_pct_palm": 89.4
+  }
+ },
+ "wrist_jitter_pct_shoulder_per_frame2": {
+  "rtmw_L": 1.69,
+  "mediapipe_R": 4.5,
+  "rtmw_R": 1.55
+ },
+ "head_yaw_range_deg": [
+  -6.4,
+  11.9
+ ]
+}
