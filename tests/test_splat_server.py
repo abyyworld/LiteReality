@@ -221,3 +221,28 @@ def test_the_manifest_carries_the_view_and_the_capture_spots(web_dir, tmp_path, 
         manifest = client.get("/splat.json").json()
     assert manifest["view"] == {"pos": [0.5, 0.25, 1.4], "yaw": 1.0, "pitch": 0.0}
     assert manifest["capture"] == [[0.5, 0.25, 1.4], [1.0, -0.5, 1.38]]
+
+
+def test_the_preview_spawns_where_the_photoreal_room_will(web_dir, tmp_path, monkeypatch):
+    """While the splats load, the flat preview already stands newcomers at the bundle's view;
+    a view outside the room is ignored, and a room with no bundle keeps its own spawn."""
+    root = tmp_path / "volume"
+    source = SplatSource.per_room(root, poll_seconds=0.05)
+    with splat_client(web_dir, tmp_path, monkeypatch, label="room", splats=source) as (
+            client, hub):
+        own = client.get("/scene.json").json()
+        lo, hi = own["bounds"]["min"], own["bounds"]["max"]
+        inside = [(lo[0] + hi[0]) / 2 + 0.1, (lo[1] + hi[1]) / 2 - 0.1]
+        write_bundle(root / "room", created=1.0)
+        raw = json.loads((root / "room" / "splat.json").read_text())
+        raw["view"] = {"pos": [*inside, 9.0], "yaw": 1.0, "pitch": 0.0}
+        (root / "room" / "splat.json").write_text(json.dumps(raw))
+        moved = client.get("/scene.json").json()
+        assert moved["spawn"] == [round(inside[0], 4), round(inside[1], 4), own["spawn"][2]]
+        assert {k: v for k, v in moved.items() if k != "spawn"} == \
+            {k: v for k, v in own.items() if k != "spawn"}
+        raw["view"]["pos"] = [hi[0] + 5, inside[1], 1.5]
+        (root / "room" / "splat.json").write_text(json.dumps(raw))
+        import os
+        os.utime(root / "room" / "splat.json", (3, 3))
+        assert client.get("/scene.json").json()["spawn"] == own["spawn"]

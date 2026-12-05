@@ -110,6 +110,8 @@ def main() -> None:
                          "fitted scene_splat.xml) instead of finding the objects again: the "
                          "physics and the bodies' places stay exactly as served")
     ap.add_argument("--faint", type=float, default=0.03, help="clean_room.py's opacity floor")
+    ap.add_argument("--fill-margin", type=float, default=0.12,
+                    help="drop_bright_fills.py: fill discs this much brighter than their surface go")
     a = ap.parse_args()
     src = a.out / "src"
     src.mkdir(parents=True, exist_ok=True)
@@ -126,7 +128,10 @@ def main() -> None:
     door_from = None if a.door_from.lower() == "none" else Path(a.door_from)
     clear_leaf(a.out / "clean", a.out / "cut" / "physics" / "scene_splat.xml", door_from)
     subprocess.run([*py, str(REPO / "scripts/quality/fix_walls.py"), str(a.out / "clean"),
-                    str(a.out / "final")], check=True)
+                    str(a.out / "repaint")], check=True)
+    shutil.rmtree(a.out / "final", ignore_errors=True)
+    subprocess.run([*py, str(REPO / "scripts/quality/drop_bright_fills.py"), str(a.out / "repaint"),
+                    str(a.out / "final"), str(a.fill_margin)], check=True)
     scene = a.out / "cut" / "physics" / "scene_splat.xml"
     if a.photo_door:
         for body in json.loads((a.out / "final" / "splat.json").read_text())["bodies"]:

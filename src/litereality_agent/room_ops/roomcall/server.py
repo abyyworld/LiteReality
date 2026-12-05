@@ -593,6 +593,27 @@ class SceneRef:
     splat: str | None = None
 
 
+@functools.lru_cache(maxsize=64)
+def _spawn_at(scene_json: bytes, x: float, y: float) -> bytes:
+    man = json.loads(scene_json)
+    lo, hi = (man.get("bounds") or {}).get("min"), (man.get("bounds") or {}).get("max")
+    spawn = man.get("spawn")
+    if not (isinstance(lo, list) and isinstance(hi, list) and isinstance(spawn, list)
+            and len(spawn) == 3 and lo[0] <= x <= hi[0] and lo[1] <= y <= hi[1]):
+        return scene_json
+    man["spawn"] = [round(x, 4), round(y, 4), spawn[2]]
+    return json.dumps(man).encode("utf-8")
+
+
+def spawn_at(scene_json: bytes, pos: list[float]) -> bytes:
+    """The manifest with its spawn moved to the photoreal room's first view (the bundle's `view`,
+    on the open floor where the splats look best), so the flat preview that shows while the
+    splats load starts people where the photoreal room will, not by a door the geometry's own
+    pick (nearest the floor's centre) may stand them against. Kept at the version's eye height;
+    a view outside the version's bounds is ignored."""
+    return _spawn_at(scene_json, float(pos[0]), float(pos[1]))
+
+
 @dataclass(eq=False)
 class SceneVersion:
     """One version of the room: its compiled model, the glb and manifest browsers draw, and its
@@ -2622,7 +2643,12 @@ def create_app(scene_xml: Path | None = None, *, model: mujoco.MjModel | None = 
         if found is None:
             return JSONResponse({"detail": "no such version", "live": hub.version.id},
                                 status_code=404, headers={"Cache-Control": "no-store"})
-        return Response(found.scene_json, media_type="application/json",
+        body = found.scene_json
+        if hub.splats is not None:
+            view = await asyncio.to_thread(hub.splats.view, hub.splat_name(found))
+            if view is not None:
+                body = spawn_at(found.scene_json, view["pos"])
+        return Response(body, media_type="application/json",
                         headers={"Cache-Control": "no-cache"})
 
     @app.get("/scene.glb")

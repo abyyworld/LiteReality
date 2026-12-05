@@ -156,6 +156,11 @@ class SplatSource:
             out["grabbable"] = grabbable
         return out
 
+    def view(self, name: str | None) -> dict | None:
+        """`name`'s bundle's first view (`_view`), or None when it has no bundle or no good view."""
+        raw = self.bundle(name)
+        return None if raw is None else _view(raw.get("view"))
+
     def file(self, name: str | None, file: str) -> bytes | None:
         """One SPZ file of `name`'s room, if the name is a bundle file name at all."""
         if not FILE.match(file or ""):
