@@ -336,7 +336,7 @@ export class UpperBodySolver {
       local[jW] = qMul(qAxisAngle(tw, -roll2), lw);
       conf[side > 0 ? 'left' : 'right'] = { upper: cU, fore: cF, hand: cHand };
     }
-    return { local, conf, level: L };
+    return { local, conf, level: L, P, C };
   }
 }
 

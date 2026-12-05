@@ -285,6 +285,35 @@ class RoomSim:
             d.qvel[:] += dq
             return True
 
+    def turn(self, body: int, dyaw: float, px: float, py: float) -> bool:
+        """Swivel a free body (a chair someone sits on) by `dyaw` about the vertical line through
+        (px, py), at rest. Returns whether it turned."""
+        try:
+            b, dyaw, px, py = operator.index(body), float(dyaw), float(px), float(py)
+        except (TypeError, ValueError):
+            return False
+        if not all(math.isfinite(v) for v in (dyaw, px, py)) or abs(dyaw) > 0.5:
+            return False
+        with self._lock:
+            m, d = self.model, self.data
+            if not (0 < b < m.nbody) or m.body_jntnum[b] < 1:
+                return False
+            j = int(m.body_jntadr[b])
+            if m.jnt_type[j] != mujoco.mjtJoint.mjJNT_FREE:
+                return False
+            a, v = int(m.jnt_qposadr[j]), int(m.jnt_dofadr[j])
+            c, s = math.cos(dyaw), math.sin(dyaw)
+            x, y = d.qpos[a] - px, d.qpos[a + 1] - py
+            d.qpos[a], d.qpos[a + 1] = px + c * x - s * y, py + s * x + c * y
+            q = d.qpos[a + 3:a + 7].copy()                     # w x y z
+            r = np.array([math.cos(dyaw / 2), 0.0, 0.0, math.sin(dyaw / 2)])
+            out = np.empty(4)
+            mujoco.mju_mulQuat(out, r, q)
+            d.qpos[a + 3:a + 7] = out / np.linalg.norm(out)
+            d.qvel[v:v + 6] = 0.0
+            mujoco.mj_forward(m, d)
+            return True
+
     def release(self, owner: str) -> None:
         """Let go. The body keeps its velocity, which is what makes a throw a throw."""
         with self._lock:

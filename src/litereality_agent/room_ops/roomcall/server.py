@@ -113,7 +113,7 @@ from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 from starlette.websockets import WebSocketDisconnect
 
-from litereality_agent.room_ops.roomcall import DEFAULT_PORT, actions, add_arguments
+from litereality_agent.room_ops.roomcall import DEFAULT_PORT, actions, add_arguments, navigation
 from litereality_agent.room_ops.roomcall import avatars as bodies
 from litereality_agent.room_ops.roomcall import scans as scanning
 from litereality_agent.room_ops.roomcall.avatars import (
@@ -468,6 +468,25 @@ def clean_color(value: Any) -> str | None:
     return value.lower() if isinstance(value, str) and COLOR.fullmatch(value) else None
 
 
+def clean_intent(value: Any) -> list[float] | None:
+    """A pose message's "ap" (AvatarPilot, see web/pilot.js): the point the sender's pointing and
+    gaze map to in this room and their weights, [px, py, pz, pw, gx, gy, gz, gw] (MuJoCo, weights
+    0..1), else None."""
+    if not isinstance(value, list) or len(value) != 8:
+        return None
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in value):
+        return None
+    if any(abs(v) > 1000 for v in value) or not (0 <= value[3] <= 1 and 0 <= value[7] <= 1):
+        return None
+    return [round(float(v), 3) for v in value]
+
+
+def hand_owner(peer_id: str) -> str:
+    """The sim grab owner of a peer's AVATAR hand (an action's carry / door pull), apart from the
+    grabs of their own tracked hands (owner = their id)."""
+    return f"{peer_id}/hand"
+
+
 def clean_joints(value: Any) -> list[int] | None:
     """A pose message's "j": exactly 3 * SENT_JOINTS integers within JOINT_LIMIT, else None.
     Floats are accepted only when they are whole (JSON has one number type); bools never."""
@@ -807,6 +826,9 @@ class Peer:
     action: dict | None = None       # its avatar's current action ("actions" in state frames)
     gesture: dict | None = None      # a wave / point on top of it, for a few seconds
     auto_seated: bool = False        # that action is a sit its posture started (standing ends it)
+    held: dict | None = None         # what its avatar carries: {"o": name, "ob": body id, "t": since}
+    intent: list | None = None       # AvatarPilot pointing / gaze targets from its own screen ("ap")
+    root: tuple | None = None        # where its avatar stands (MuJoCo x, y, yaw), as the server sees it
     # This connection's upload key (in its welcome): POST /avatar must name it.
     key: str = field(default_factory=lambda: secrets.token_hex(16))
     avatar_id: str | None = None     # its body (`AvatarService` keeps these two)
@@ -854,6 +876,8 @@ class Room:
     realtime: float | None = None  # simulated seconds per wall second, last REALTIME_WINDOW
     _newest: dict[str, list] = field(default_factory=dict)  # each peer's newest queued command
     _sim: RoomSim | None = None    # the room's sim once its physics runs (`ready` lets go of it)
+    nav: Any = None                # navigation.Grid of the room as it is (`_grid`)
+    nav_sig: bytes = b""
 
     @property
     def sim(self) -> RoomSim:
@@ -1796,6 +1820,7 @@ class RoomHub:
         if peer.sender:
             peer.sender.cancel()
         room.command("release", peer.id)
+        room.command("release", hand_owner(peer.id))
         room.broadcast({"t": "leave", "id": peer.id})
         self.avatars.leave(peer)
         self._drop_if_empty(room)
@@ -1838,6 +1863,7 @@ class RoomHub:
                 peer.pose = [round(v, 4) for v in (*p, yaw, pitch)]
             # No "j" (the sender stopped tracking) or a bad one: receivers relax the arms.
             peer.joints = clean_joints(message.get("j")) if "j" in message else None
+            peer.intent = clean_intent(message.get("ap"))
         elif kind == "face":
             b = message.get("b")
             if isinstance(b, str) and FACE_B64.fullmatch(b):
@@ -1892,7 +1918,7 @@ class RoomHub:
         # "hello" after joining, and unknown kinds, are ignored: names are fixed at join so every
         # client's peer list stays consistent without a rename message.
 
-    # -- avatar actions (AvatarPilot-style retargeting, see actions.py) -----------------------
+    # -- avatar actions (AvatarPilot retargeting, see actions.py and doc/avatar_actions.md) ------
 
     def _objects(self, room: Room) -> dict:
         sim = room._sim
@@ -1901,34 +1927,127 @@ class RoomHub:
         with sim._lock:
             return actions.objects(sim.model, sim.data)
 
+    def _grid(self, room: Room, sim) -> navigation.Grid:
+        """The room's walkable grid, rebuilt when a movable body moved 5 cm (call under sim._lock)."""
+        movable = list(getattr(sim, "movable", []))
+        sig = np.round(sim.data.xpos[movable] / 0.05).astype(np.int32).tobytes() if movable else b"-"
+        if room.nav is None or room.nav_sig != sig or room.nav._src[0] is not sim.model:
+            room.nav, room.nav_sig = navigation.Grid(sim.model, sim.data), sig
+        return room.nav
+
     def _taken(self, room: Room, peer: Peer) -> set[str]:
         return {p.action["o"] for p in room.peers.values()
                 if p is not peer and p.action and p.action.get("k") == "sit" and "o" in p.action}
 
+    @staticmethod
+    def _root(peer: Peer, now: float) -> tuple[float, float, float] | None:
+        """Where the peer's avatar stands now (MuJoCo floor x, y and yaw): on its action's path,
+        else its own tracked place."""
+        a = peer.action
+        if a and a.get("path"):
+            return actions.root_at(a, now - a["_t0"])
+        if peer.pose:
+            return (peer.pose[0], peer.pose[1], peer.pose[3])
+        return None
+
     def _apply_action(self, room: Room, peer: Peer, req: dict | None, *, auto: bool = False) -> None:
+        """Resolve a request on a worker thread (the grid and the objects need the sim's lock),
+        then start it."""
         if req is None:
             peer.push(dumps({"t": "act", "ok": False, "why": "I did not understand that"}))
             return
-        origin = np.array(peer.pose[:3] if peer.pose else [0.0, 0.0, 1.6])
-        a = actions.resolve(req, self._objects(room), origin, self._taken(room, peer))
+        sim = room._sim
+        if sim is None:
+            return
+
+        def work():
+            now = time.monotonic()
+            origin = np.array(peer.pose[:3] if peer.pose else [0.0, 0.0, 1.6])
+            people = {p.name: {"id": p.id, "root": list(p.root or self._root(p, now) or (0, 0, 0))}
+                      for p in room.peers.values() if p is not peer and (p.root or p.pose)}
+            with sim._lock:
+                grid = self._grid(room, sim)
+                objs = actions.objects(sim.model, sim.data)
+                root = self._root(peer, now)
+                me = {"root": list(root) if root else [origin[0], origin[1], 0.0], "floor": grid.floor}
+                return actions.resolve(req, objs, origin, self._taken(room, peer), grid=grid, people=people,
+                                       held=peer.held["o"] if peer.held else None, me=me), grid.floor
+
+        async def run() -> None:
+            try:
+                a, floor = await asyncio.to_thread(work)
+            except Exception:  # noqa: BLE001
+                log.exception("roomcall: action %r failed", req)
+                a, floor = "something went wrong", 0.0
+            if room.peers.get(peer.id) is peer:
+                self._start_action(room, peer, a, floor, req, auto)
+        asyncio.get_running_loop().create_task(run())
+
+    def _start_action(self, room: Room, peer: Peer, a: dict | str, floor: float, req: dict, auto: bool) -> None:
         if isinstance(a, str):
             peer.push(dumps({"t": "act", "ok": False, "why": a}))
             return
-        if a["k"] in ("wave", "point"):              # a gesture: the avatar stays where it is
-            peer.gesture = {**a, "_until": time.monotonic() + a.get("dur", 4.0) + 0.5}
-        else:
-            peer.action = None if a["k"] == "stop" else a
+        now = time.monotonic()
+        k = a["k"]
+        cur = peer.action
+        seated = bool(cur and cur.get("k") == "sit" and now - cur["_t0"] > actions.arrive_time(cur))
+        if k in ("wave", "point"):              # a gesture: the avatar stays where it is
+            peer.gesture = {**a, "_until": now + a.get("dur", 4.0) + 0.5}
+        elif k == "swivel":
+            if not seated:
+                peer.push(dumps({"t": "act", "ok": False, "why": "I am not sitting on a chair"}))
+                return
+            cur["_swivel"] = {"target": a.get("target"), "y0": math.atan2(cur["f"][1], cur["f"][0])}
+        elif k == "stop":
+            self._end_action(room, peer, now)
             peer.gesture = None
-            peer.auto_seated = auto and a["k"] == "sit"
+        else:
+            if k == "putdown" and a.get("floor"):          # here, on the floor in front
+                r = self._root(peer, now) or (0.0, 0.0, 0.0)
+                a.update(p=[round(r[0], 3), round(r[1], 3), round(floor, 3)],
+                         f=[round(math.cos(r[2]), 3), round(math.sin(r[2]), 3)],
+                         path=[[round(r[0], 3), round(r[1], 3)]] * 2, L=0.0)
+            if seated and not (k == "sit" and cur.get("o") == a.get("o")):
+                a["pre"] = round(actions.CLIP["stand"], 3)   # stand up first
+            a["_t0"], a["_floor"] = now, floor
+            peer.action = a
+            peer.gesture = None
+            peer.auto_seated = auto and k == "sit"
         peer.push(dumps({"t": "act", "ok": True, "what": actions.describe(a), "llm": bool(req.get("llm"))}))
+
+    def _end_action(self, room: Room, peer: Peer, now: float) -> None:
+        """A placed action is over (the sender walked away, or said stop): if the way back to the
+        sender's own place is blocked, walk it around the furniture (a "follow" action), else
+        plain tracking again."""
+        a, peer.action = peer.action, None
+        if not a or not a.get("path") or not peer.pose or room._sim is None:
+            return
+        here = actions.root_at(a, now - a["_t0"])
+        sim = room._sim
+        with sim._lock:
+            grid = self._grid(room, sim)
+            goal = np.array(peer.pose[:2])
+            if not grid.is_free(goal):
+                g2 = grid.nearest_free(goal, 1.5)
+                goal = g2 if g2 is not None else goal
+            if grid.line_free(here[:2], goal) and grid.is_free(peer.pose[:2]):
+                return
+            path, ok = navigation.plan(grid, here[:2], goal)
+        peer.action = {"k": "follow", "n": int(time.time() * 1000) % 2_000_000_000, "o": "",
+                       "from": [round(float(v), 3) for v in peer.pose[:3]], "path": path,
+                       "L": round(navigation.path_length(path), 3),
+                       "p": [path[-1][0], path[-1][1], round(grid.floor, 3)], "f": None,
+                       "pre": round(actions.CLIP["stand"], 3) if a.get("k") == "sit" else 0.0,
+                       "_t0": now, "_floor": grid.floor}
 
     def _act(self, room: Room, peer: Peer, message: dict) -> None:
         text = message.get("text")
         if isinstance(text, str) and text.strip():
             names = list(self._objects(room))
+            people = [p.name for p in room.peers.values() if p is not peer]
 
             async def run() -> None:
-                req = await asyncio.to_thread(actions.parse, text[:300], names)
+                req = await asyncio.to_thread(actions.parse, text[:300], names, people)
                 if room.peers.get(peer.id) is peer:
                     self._apply_action(room, peer, req)
             asyncio.get_running_loop().create_task(run())
@@ -1942,38 +2061,207 @@ class RoomHub:
         if seated is True and peer.action is None:
             self._apply_action(room, peer, {"kind": "sit", "target": "chair"}, auto=True)
         elif seated is False and peer.action and peer.action.get("k") == "sit":
-            peer.action, peer.auto_seated = None, False
+            peer.auto_seated = False
+            self._end_action(room, peer, time.monotonic())
 
     def _actions_frame(self, room: Room, sim) -> dict:
-        """Each peer's action for the state frame. Ends a placed action when the sender walked
-        themselves away, and keeps a seat on its chair if someone moved the chair."""
-        out, objs = {}, None
-        for p in room.peers.values():
-            if p.gesture and time.monotonic() > p.gesture["_until"]:
+        """Each peer's action for the state frame, and the server's half of every interaction: a
+        held object follows its avatar's hand, a pick grabs at the clip's grasp, a handover moves
+        the object between two hands, a door is pulled by its handle, a chair swivels. Ends a
+        placed action when the sender walked themselves away; keeps a seat on its chair."""
+        now = time.monotonic()
+        out: dict = {}
+        objs = None
+        moves: list = []
+        for p in list(room.peers.values()):
+            if p.gesture and now > p.gesture["_until"]:
                 p.gesture = None
-            g = {k: v for k, v in p.gesture.items() if not k.startswith("_")} if p.gesture else None
             a = p.action
-            if not a:
-                if g:
-                    out[p.id] = {"k": "none", "g": g}
+            if a and p.pose and a.get("k") in actions.PLACED and a.get("k") != "follow" \
+                    and math.dist(p.pose[:2], a["from"][:2]) > actions.MOVED_AWAY_M \
+                    and not self._busy(p, now):
+                self._end_action(room, p, now)
+                a = p.action
+            p.root = self._root(p, now)
+            if a:
+                t = now - a["_t0"]
+                ta = actions.arrive_time(a)
+                k = a.get("k")
+                if k == "follow" and t > ta + 0.3:
+                    p.action, a = None, None
+                elif k == "sit":
+                    swivel = a.get("_swivel")
+                    if swivel or now - a.get("_seen", 0.0) > 0.5:
+                        if objs is None:
+                            with sim._lock:
+                                objs = actions.objects(sim.model, sim.data)
+                        ch = objs.get(a["o"])
+                        if ch is None or "seat" not in ch:
+                            p.action, a = None, None
+                        else:
+                            a.update(actions.seat_fields(ch), _seen=now)
+                            if swivel:
+                                self._swivel(room, a, ch, objs, swivel)
+                elif k in ("pickup", "give", "open", "putdown"):
+                    self._interact(room, sim, p, a, t, ta, moves)
+            if p.held and not (a and a.get("k") in ("give", "putdown") and not a.get("done")) \
+                    and not (a and a.get("k") == "pickup" and not a.get("done")):
+                self._carry(room, p, now, moves)
+            g = {k: v for k, v in p.gesture.items() if not k.startswith("_")} if p.gesture else None
+            if a:
+                entry = {k: v for k, v in a.items() if not k.startswith("_")}
+                entry["t"] = round(now - a["_t0"], 2)
+            elif g or p.held:
+                entry = {"k": "none"}
+            else:
                 continue
-            if p.pose and a.get("k") in ("sit", "goto", "lean") and \
-                    math.dist(p.pose[:2], a["from"][:2]) > actions.MOVED_AWAY_M:
-                p.action = None
-                continue
-            if a.get("k") == "sit" and time.monotonic() - a.get("_seen", 0.0) > 0.5:
-                if objs is None:
-                    with sim._lock:
-                        objs = actions.objects(sim.model, sim.data)
-                ch = objs.get(a["o"])
-                if ch is None or "seat" not in ch:
-                    p.action = None
-                    continue
-                a.update(actions.seat_fields(ch), _seen=time.monotonic())
-            out[p.id] = {k: v for k, v in a.items() if not k.startswith("_")}
             if g:
-                out[p.id]["g"] = g
+                entry["g"] = g
+            if p.held:
+                entry["hold"], entry["hb"] = p.held["o"], p.held["ob"]
+            out[p.id] = entry
+        for owner, target in moves:
+            room.command("move", owner, [round(float(v), 4) for v in target])
         return out
+
+    def _busy(self, p: Peer, now: float) -> bool:
+        """An interaction under way is not ended by the sender moving (it finishes first)."""
+        a = p.action
+        if not a or a.get("k") not in ("pickup", "give", "open", "putdown") or a.get("done"):
+            return False
+        return now - a["_t0"] < actions.arrive_time(a) + 4.0
+
+    def _floor_of(self, room: Room, a: dict | None) -> float:
+        if a and "_floor" in a:
+            return float(a["_floor"])
+        return float(room.nav.floor) if room.nav is not None else 0.0
+
+    def _carry(self, room: Room, p: Peer, now: float, moves: list) -> None:
+        """A held object follows its avatar's left hand (from where a handover left it, eased)."""
+        if p.root is None:
+            return
+        target = actions.carry_point(p.root, self._floor_of(room, p.action))
+        h = p.held
+        if h.get("from") is not None:
+            u = min(1.0, (now - h["t"]) / 0.9)
+            u = u * u * (3 - 2 * u)
+            target = np.array(h["from"]) * (1 - u) + target * u
+            if u >= 1:
+                h["from"] = None
+        moves.append((hand_owner(p.id), target))
+
+    def _swivel(self, room: Room, a: dict, ch: dict, objs: dict, sw: dict) -> None:
+        """Turn the chair a seated avatar is on toward what was asked (an object, or 45 degrees
+        left / right), 1.2 rad/s, on the sim; the seat (and the avatar on it) follow."""
+        f = np.array(ch["front"])
+        yaw = math.atan2(f[1], f[0])
+        tgt = sw.get("target")
+        if tgt in ("left", "right"):
+            want = sw["y0"] + (0.8 if tgt == "left" else -0.8)
+        else:
+            o = actions._pick(objs, tgt, ch["seat"]) if tgt else None
+            if o is None:
+                a.pop("_swivel", None)
+                return
+            d = o["c"][:2] - ch["seat"][:2]
+            want = math.atan2(d[1], d[0])
+        err = actions._ang(want - yaw)
+        if abs(err) < 0.03:
+            a.pop("_swivel", None)
+            return
+        step = max(-1.2 * STATE_INTERVAL, min(1.2 * STATE_INTERVAL, err))
+        room.command("turn", int(ch["id"]), step, float(ch["seat"][0]), float(ch["seat"][1]))
+
+    def _interact(self, room: Room, sim, p: Peer, a: dict, t: float, ta: float, moves: list) -> None:
+        """The physics side of pick up / give / put down / open, on the action's timeline."""
+        own = hand_owner(p.id)
+        k = a["k"]
+        root = p.root
+        floor = self._floor_of(room, a)
+        if k == "pickup":
+            tg = ta + actions.CLIP["grasp"]
+            if t >= tg and not a.get("_g"):
+                with sim._lock:
+                    c = sim.data.xpos[a["ob"]].copy()
+                room.command("grab", own, int(a["ob"]), [float(v) for v in c])
+                a["_g"], a["_gp"] = True, c
+                p.held = {"o": a["o"], "ob": a["ob"], "t": time.monotonic(), "from": None}
+            elif a.get("_g") and not a.get("done"):
+                u = min(1.0, (t - tg) / max(0.2, actions.CLIP["pick"] - actions.CLIP["grasp"]))
+                u = u * u * (3 - 2 * u)
+                moves.append((own, np.array(a["_gp"]) * (1 - u) + actions.carry_point(root, floor) * u))
+                if t > ta + actions.CLIP["pick"]:
+                    a["done"] = True
+        elif k == "give":
+            to = room.peers.get(a.get("to"))
+            if to is None or to.root is None or not p.held:
+                a["done"] = True
+                return
+            mid = (np.array(root[:2]) + np.array(to.root[:2])) / 2
+            mid = np.array([mid[0], mid[1], floor + actions.OFFER_H])
+            carry = actions.carry_point(root, floor)
+            if t < ta:
+                moves.append((own, carry))
+            elif t < ta + actions.HANDOFF_S:
+                u = min(1.0, (t - ta) / actions.OFFER_S)
+                u = u * u * (3 - 2 * u)
+                moves.append((own, carry * (1 - u) + mid * u))
+                to.gesture = {"k": "take", "n": a["n"], "from": p.id, "at": [round(float(v), 3) for v in mid],
+                              "dur": 2.5, "_until": time.monotonic() + 0.6}
+            elif not a.get("done"):
+                room.command("release", own)
+                room.command("grab", hand_owner(to.id), int(p.held["ob"]), [float(v) for v in mid])
+                to.held = {"o": p.held["o"], "ob": p.held["ob"], "t": time.monotonic(), "from": mid.tolist()}
+                p.held = None
+                a["done"] = True
+        elif k == "putdown":
+            if not p.held:
+                a["done"] = True
+                return
+            carry = actions.carry_point(root, floor)
+            if a.get("floor"):
+                tg = ta + actions.CLIP["grasp"]
+                reach = actions.CLIP["pick_reach"]
+                f = np.array([math.cos(root[2]), math.sin(root[2])])
+                left = np.array([-f[1], f[0]])
+                spot = np.array(root[:2]) + f * reach[2] + left * reach[0]
+                spot = np.array([spot[0], spot[1], floor + 0.08])
+                u0 = ta + 0.25
+            else:
+                tg = ta + 0.2 + actions.OFFER_S
+                spot = np.array(a["at"])
+                u0 = ta + 0.2
+            if t < u0:
+                moves.append((own, carry))
+            elif t < tg:
+                u = min(1.0, (t - u0) / max(0.2, tg - u0))
+                u = u * u * (3 - 2 * u)
+                moves.append((own, carry * (1 - u) + spot * u))
+            elif not a.get("done"):
+                room.command("release", own)
+                p.held = None
+                a["done"] = True
+        elif k == "open":
+            tg = ta + actions.REACH_S
+            with sim._lock:
+                j = int(sim.model.body_jntadr[a["ob"]])
+                q = float(sim.data.qpos[sim.model.jnt_qposadr[j]])
+            a.setdefault("_q0", q)
+            handle = actions.door_handle(a, q - a["_q0"])
+            a["h"] = [round(float(v), 3) for v in handle]
+            if t >= tg and not a.get("_g") and not a.get("done"):
+                room.command("grab", own, int(a["ob"]), [float(v) for v in handle])
+                a["_g"], a["_qg"] = True, q
+            elif a.get("_g") and not a.get("done"):
+                u = min(1.0, (t - tg) / actions.PULL_S)
+                u = u * u * (3 - 2 * u)
+                target = actions.door_handle(a, a["_qg"] - a["_q0"] + a["sweep"] * u)
+                shoulder = np.array([root[0], root[1], floor + 1.35])
+                if u >= 0.98 or float(np.linalg.norm(handle - shoulder)) > 0.78:
+                    room.command("release", own)
+                    a["done"] = True
+                else:
+                    moves.append((own, target))
 
     # -- physics --------------------------------------------------------------------------------
 
@@ -2040,6 +2328,9 @@ class RoomHub:
             acts = self._actions_frame(room, sim)
             if acts:
                 frame["actions"] = acts
+            intents = {p.id: p.intent for p in room.peers.values() if p.intent}
+            if intents:
+                frame["ap"] = intents
             try:
                 text = dumps(frame)
             except ValueError:  # non-finite pose: the sim blew up — never broadcast NaN
@@ -2155,6 +2446,14 @@ def create_app(scene_xml: Path | None = None, *, model: mujoco.MjModel | None = 
     @app.get("/pilot.js")
     async def pilot_js() -> Response:
         return file_response("pilot.js", JS)
+
+    @app.get("/motion.js")
+    async def motion_js() -> Response:
+        return file_response("motion.js", JS)
+
+    @app.get("/motions.json")
+    async def motions_json() -> Response:
+        return file_response("motions.json", "application/json")
 
     @app.get("/lamhead.js")
     async def lamhead_js() -> Response:

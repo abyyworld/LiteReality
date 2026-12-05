@@ -25,9 +25,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
 import {
   parseAvatar, headMask, poseSkeleton, UpperBodySolver, packJoints, unpackJoints, Gait, SENT,
-  relaxedUpperBody, assembleLocal, qSlerp, qRot, smoothstep, QI,
+  relaxedUpperBody, assembleLocal, qSlerp, qRot, qMul, smoothstep, QI,
 } from './body.js';
-import { Pilot, actionToThree } from './pilot.js';
+import { Pilot, cleanAction, intents as pilotIntents, m2t } from './pilot.js';
+import { loadMotions } from './motion.js';
+// Motion capture for every body (motion.js; web/motions.json from scripts/roomcall/bake_motions.py).
+let motions = null;
+loadMotions('motions.json').then((m) => { motions = m; }).catch((err) => console.info('motion capture not loaded; procedural gait', err?.message || err));
 import { createMeetings } from './meetings.js';
 import { ARKIT, parseLamh, makeLamMesh, deformLam, arkitFromMediapipe, encodeFace, decodeFace } from './lamhead.js';
 
@@ -1066,6 +1070,11 @@ function drawGrabs(rows) {
   for (const g of rows || []) {
     const [pid, , ax, ay, az, tx, ty, tz] = g;
     if (!finite([ax, ay, az, tx, ty, tz])) continue;
+    if (typeof pid === 'string' && pid.endsWith('/hand')) {   // an avatar's own hand holds it (pilot.js IK)
+      const peer = peers.get(pid.slice(0, -5));
+      if (peer) { peer.handAt = mjToThree(ax, ay, az, new THREE.Vector3()).toArray(); peer.handSeen = performance.now(); }
+      continue;
+    }
     seen.add(pid);
     let rec = grabLines.get(pid);
     const color = pid === me.id ? me.color : (peers.get(pid)?.color || '#888888');
@@ -1652,6 +1661,8 @@ if (params.get('debug') === '1') {
     pilots: () => [...peers.values()].map((p) => {
       const sk = p.body?.skel, pl = sk?.pilot, o = sk?.out;
       return { id: p.id, name: p.name, state: p.body?.state, action: p.action, sitW: pl?.sitW, leanW: pl?.leanW, gestW: pl?.gestW,
+               mode: pl?.mode, mocap: !!pl?.mover, hands: pl ? { l: pl.hand.l.w, r: pl.hand.r.w } : null, aimW: pl?.aimW, gazeW: pl?.gazeW,
+               intent: p.intent, handAt: p.handAt || null,
                pos: pl?.pos, pelvis: o ? [o.p[0], o.p[1], o.p[2]] : null,
                ankles: o ? [[o.p[21], o.p[22], o.p[23]], [o.p[24], o.p[25], o.p[26]]] : null,
                knees: o ? [[o.p[12], o.p[13], o.p[14]], [o.p[15], o.p[16], o.p[17]]] : null, floorY };
@@ -1927,8 +1938,8 @@ function installBody(peer, SPARK, av) {
   let crown = -Infinity;
   for (const i of headIdx) crown = Math.max(crown, av.positions[3 * i + 1]);
   const crownOverEyes = crown - (rows[15][1] + eyeOff[1]);
-  b.skel = { J, parents: av.parents, rest: av.rest, floorY: av.floorY, eyeOff, upper, out: null, crownOverEyes, rows, pilot: new Pilot(),
-             gait: new Gait({ J0: rows, ankleHeight: rows[7][1] - av.floorY }), g: null };
+  b.skel = { J, parents: av.parents, rest: av.rest, floorY: av.floorY, eyeOff, upper, out: null, crownOverEyes, rows, pilot: null,
+             ankleH: rows[7][1] - av.floorY, g: null };
   b.meshes = meshes;
   if (b.lam) b.lam.k = 0;                         // re-fit the head to this body
   b.count = n; b.fade = 0; b.faceVis = 0;
@@ -1990,28 +2001,32 @@ function setFaceMode(peer, on) {
   av.screen.material.needsUpdate = true;
 }
 
+/** A room body's centre in three space, by name (an action's object), or null. */
+function bodyWorld(name) {
+  const id = shown?.byName?.get(name), b = id !== undefined ? bodies.get(id) : null;
+  return b ? b.node.getWorldPosition(new THREE.Vector3()).toArray() : null;
+}
+
 /** One frame of a body (§2.4 of the contract): gait, upper body, forward kinematics, the bones of
  *  both meshes; then the live face and the name tag on it. */
 function stepBody(peer, dt, t) {
   const av = peer.avatar, b = peer.body, sk = b.skel;
   // AvatarPilot (pilot.js): the action's place and pose, blended with the one-to-one tracking.
-  const pl = sk.pilot;
-  const pr = pl.update(dt, [av.root.position.x, floorY, av.root.position.z], av.yaw + Math.PI / 2,
-                       actionToThree(peer.action), t);
-  const yaw = pr.yaw;                              // three rotation about +Y; the body faces +Z
-  const g = pl.seat(sk.gait, sk.gait.update(dt, pr.root, yaw, t), yaw);
+  if (!sk.pilot || (motions && !sk.pilot.mover)) sk.pilot = new Pilot(sk, motions);
   const target = (av.joints && unpackJoints(av.joints)) || relaxedUpperBody(av.pitch);
   const k = smooth(UPPER_SMOOTH, dt);
   for (const j of SENT) sk.upper[j] = qSlerp(sk.upper[j], target[j] || QI(), k);
-  const local = assembleLocal(g.local, sk.upper, sk.J);
-  pl.pose(local, t, g.lean || 0);
-  sk.out = poseSkeleton(sk.parents, sk.rest, local, g.pelvis, sk.out);
-  if (pl.aiming()) {
-    pl.aim(local, sk.out, sk.rows, yaw);
-    sk.out = poseSkeleton(sk.parents, sk.rest, local, g.pelvis, sk.out);
-  }
+  const act = peer.action, giver = act?.g?.k === 'take' ? peers.get(act.g.from) : null;
+  const res = sk.pilot.frame(dt, {
+    tracked: [av.root.position.x, floorY, av.root.position.z], trackedYaw: av.yaw + Math.PI / 2, act,
+    age: (performance.now() - lastStateAt) / 1000, floorY, upper: sk.upper, trackedOn: !!av.joints,
+    intent: peer.intent, hold: act?.hold ? peer.handAt : null, giving: giver?.handAt || null,
+    objAt: (name) => bodyWorld(name), time: t,
+  });
+  const g = res;
   sk.g = g;
   const { q, v } = bodyTmp, out = sk.out;
+  peer.bodyHead = [out.p[45], out.p[46], out.p[47]];
   for (const m of [b.meshes.body, b.meshes.head]) {
     if (!m) continue;
     for (let j = 0; j < sk.J; j++) {
@@ -2197,7 +2212,14 @@ function onState(m) {
     }
   }
   const acts = m.actions && typeof m.actions === 'object' ? m.actions : {};
-  for (const peer of peers.values()) peer.action = acts[peer.id] || null;
+  for (const peer of peers.values()) peer.action = cleanAction(acts[peer.id]);
+  // AvatarPilot intents (pilot.js `intents`): where each sender's pointing and gaze map to here.
+  const ap = m.ap && typeof m.ap === 'object' ? m.ap : {};
+  for (const peer of peers.values()) {
+    const v = ap[peer.id];
+    peer.intent = Array.isArray(v) && v.length === 8 && v.every(Number.isFinite)
+      ? { p: m2t(v.slice(0, 3)), pw: clamp(v[3], 0, 1), g: m2t(v.slice(4, 7)), gw: clamp(v[7], 0, 1), side: peer.intentSide || null } : null;
+  }
   showMyAction(acts[me.id] || null);
   for (const [pid, v] of Object.entries(m.avatars || {})) {
     if (pid === me.id || !finite(v) || v.length < 5) continue;
@@ -3356,6 +3378,7 @@ function onPoseMessage(w, m) {
       try {
         const res = poseTrack.solver.solve(world, image, now / 1000, dt);
         const j = packJoints(res.local);
+        if (now - (poseTrack.apAt || 0) > 100) { poseTrack.apAt = now; try { poseTrack.ap = computeIntents(res); } catch (err) { poseTrack.ap = null; console.info('intents', err); } }
         if (j.every((v) => Number.isFinite(v) && Math.abs(v) <= 400)) {
           poseTrack.j = j; poseTrack.jAt = now; poseTrack.seen++;
           if (me.id && now - lastPose > 1000 / POSE_HZ) sendPose(now);
@@ -3383,6 +3406,32 @@ function poseTick() {
 }
 
 /** My upper body for the next pose message, or null (not tracked, or the last result is stale). */
+// AvatarPilot through my screen (pilot.js `intents`): my eye-finger ray and my head's gaze go
+// through the screen into the room I see; the paper's weights over the objects and people shown
+// there give one pointing and one gaze target, which every receiver's avatar of me aims at.
+// The screen: ?screenW= its width in m (0.34, a laptop), ?screenD= my eyes' distance (0.6).
+const AP_VIEW = { D: +(params.get('screenD') || 0.6), W: +(params.get('screenW') || 0.34), drop: 0.1 };
+const apRay = new THREE.Raycaster(), apNdc = new THREE.Vector2(), apTmp = new THREE.Vector3();
+apRay.firstHitOnly = true;
+function computeIntents(res) {
+  if (!shown || !res?.P || params.has('noap')) return null;
+  const view = {
+    ...AP_VIEW, H: AP_VIEW.W / camera.aspect,
+    project: (p) => { const v = mjToThree(p[0], p[1], p[2], apTmp).project(camera); return [v.x, v.y, v.z > -1 && v.z < 1]; },
+    ray: (x, y) => {
+      apRay.setFromCamera(apNdc.set(x, y), camera); apRay.far = 30;
+      const h = sceneRoot ? apRay.intersectObject(sceneRoot, true).find((i) => i.object.isMesh) : null;
+      return { hit: threeToMj(h ? h.point : apRay.ray.at(3, apTmp)) };
+    },
+  };
+  const cands = [];
+  for (const id of shown.byName.values()) { const b = bodies.get(id); if (b) cands.push({ p: threeToMj(b.node.getWorldPosition(apTmp)) }); }
+  for (const p of peers.values()) if (p.bodyHead) cands.push({ p: threeToMj(apTmp.set(...p.bodyHead)) });
+  const L = res.local;
+  const G = [3, 6, 9, 12, 15].reduce((q, j) => qMul(q, L[j] || QI()), QI());
+  return pilotIntents(res.P, res.C, view, cands, qRot(G, [0, 0, 1]));
+}
+
 function bodyJoints() {
   return poseTrack.j && performance.now() - poseTrack.jAt < POSE_STALE_MS ? poseTrack.j : null;
 }
@@ -5241,6 +5290,7 @@ function sendPose(now) {
   const pose = { t: 'pose', p: threeToMj(walker.pos), yaw: r3(walker.yaw), pitch: r3(walker.pitch) };
   const j = bodyJoints();                          // my tracked arms and head, when there are any
   if (j) pose.j = j;
+  if (j && poseTrack.ap && now - poseTrack.apAt < 500) pose.ap = poseTrack.ap.ap;   // AvatarPilot targets
   const msg = JSON.stringify(pose);
   if (msg !== lastPoseMsg || now - lastPose > 1000) { if (ws?.readyState === WebSocket.OPEN) ws.send(msg); lastPoseMsg = msg; }
   lastPose = now;
