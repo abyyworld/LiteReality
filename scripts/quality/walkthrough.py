@@ -151,14 +151,25 @@ ROUNDS = [  # the progressive pseudo-view rounds: further from the walk each rou
 ]
 
 
-def train_poses(bundle: Path, scene: Path, out: Path) -> None:
+ROUNDS6 = [
+    {"roam": 128},
+    {"roam": 88, "wall": 40},
+    {"roam": 64, "wall": 40, "down": 12, "up": 12},
+    {"roam": 48, "wall": 40, "down": 16, "up": 8, "crouch": 16},
+    {"roam": 48, "wall": 40, "down": 16, "up": 8, "crouch": 16},
+    {"roam": 48, "wall": 40, "down": 16, "up": 8, "crouch": 16},
+]
+
+
+def train_poses(bundle: Path, scene: Path, out: Path, n_rounds: int = 4) -> None:
     """[rounds, views, 4, 4] OpenCV poses for the Fixer rounds (seeds apart from the benchmark's)."""
+    plan = ROUNDS if n_rounds == 4 else ROUNDS6
     sys.path.insert(0, str(Path(__file__).parent))
     import render_bundle as rb
 
     s = rb.bundle_splats(bundle, scene)
     rounds = [[opencv_c2w(v) for v in make_poses(bundle, scene, 100 + r, c, s)]
-              for r, c in enumerate(ROUNDS)]
+              for r, c in enumerate(plan)]
     n = min(len(r) for r in rounds)
     np.save(out, np.asarray([r[:n] for r in rounds], np.float32))
     print(out, (len(rounds), n))
@@ -223,6 +234,13 @@ def score(stem: Path, against: Path | None, on_modal: bool = False) -> None:
                             and out[k][m] < old["views"][k][m] - 0.01 * abs(old["views"][k][m])]
                         for m in mean}
         res["delta"] = {m: round(mean[m] - old["mean"][m], 4) for m in mean if m in old["mean"]}
+        # one number per view: the relative change averaged over the metrics (MUSIQ alone marks
+        # a cleaner plain wall down: no texture left to score)
+        rel = {k: float(np.mean([out[k][m] / old["views"][k][m] - 1 for m in mean
+                                 if m in old["views"].get(k, {}) and old["views"][k][m] > 0]))
+               for k in out if k in old["views"]}
+        res["rel"] = {k: round(v, 4) for k, v in rel.items()}
+        res["worse_combined"] = sorted(k for k, v in rel.items() if v < -0.02)
     stem.with_suffix(".json").write_text(json.dumps(res, indent=1))
     print(json.dumps({k: v for k, v in res.items() if k != "views"}, indent=1))
 
@@ -243,6 +261,7 @@ def main() -> None:
     t.add_argument("bundle", type=Path)
     t.add_argument("scene", type=Path)
     t.add_argument("out", type=Path)
+    t.add_argument("--rounds", type=int, default=4, choices=[4, 6])
     s = sub.add_parser("score")
     s.add_argument("stem", type=Path)
     s.add_argument("--against", type=Path)
@@ -253,7 +272,7 @@ def main() -> None:
         a.views.write_text(json.dumps(v, indent=1))
         print(len(v), "poses ->", a.views)
     elif a.cmd == "train-poses":
-        train_poses(a.bundle, a.scene, a.out)
+        train_poses(a.bundle, a.scene, a.out, a.rounds)
     elif a.cmd == "render":
         render(a.bundle, a.scene, json.loads(a.views.read_text()), a.stem)
     else:

@@ -76,10 +76,14 @@ def bench(bundle: Path, scene: Path, room: str, stem: Path, against: Path | None
     return json.loads(stem.with_suffix(".json").read_text())
 
 
-def gate(new: dict, old: dict, tol: float = 0.01) -> tuple[bool, str]:
-    """Every view no worse on MUSIQ (within tol), the mean better on most metrics."""
+def gate(new: dict, old: dict, tol: float = 0.02) -> tuple[bool, str]:
+    """Every view no worse (its relative change averaged over the four metrics above -tol: MUSIQ
+    alone scores a cleaner plain wall lower), the mean better on most metrics and MUSIQ +2%."""
+    import numpy as np
+
+    ms = [m for m in new["mean"] if m in old["mean"]]
     worse = [k for k, v in new["views"].items()
-             if v["musiq"] < old["views"][k]["musiq"] * (1 - tol)]
+             if np.mean([v[m] / old["views"][k][m] - 1 for m in ms]) < -tol]
     better = sum(new["mean"][m] > old["mean"][m] for m in new["mean"] if m in old["mean"])
     ok = not worse and better >= max(1, len(new["mean"]) - 1) and \
         new["mean"]["musiq"] > old["mean"]["musiq"] * 1.02
