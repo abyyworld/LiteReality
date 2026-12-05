@@ -1,0 +1,107 @@
+{
+ "Chair0": {
+  "splats": 13383,
+  "centre": [
+   0.614,
+   1.451,
+   -0.827
+  ],
+  "height_m": 0.824,
+  "median_colour_rgb255": [
+   55.0,
+   59.0,
+   64.0
+  ],
+  "seen_q10_50_90": [
+   18.0,
+   48.0,
+   72.0
+  ],
+  "share_seen_lt10": 0.0356,
+  "opacity_weighted_share_seen_lt10": 0.055,
+  "needle8_share": 0.0617,
+  "weight_in_carpet_4cm": 0.0007,
+  "photos_by_azimuth_45deg_bins_from_east": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   68,
+   2,
+   0
+  ],
+  "photos_total": 70,
+  "sh_swing_median_255": 3.67
+ },
+ "Chair1": {
+  "splats": 77947,
+  "centre": [
+   -0.799,
+   0.629,
+   -0.733
+  ],
+  "height_m": 1.031,
+  "median_colour_rgb255": [
+   63.0,
+   63.0,
+   61.0
+  ],
+  "seen_q10_50_90": [
+   25.0,
+   95.0,
+   115.0
+  ],
+  "share_seen_lt10": 0.0139,
+  "opacity_weighted_share_seen_lt10": 0.0247,
+  "needle8_share": 0.0696,
+  "weight_in_carpet_4cm": 0.0102,
+  "photos_by_azimuth_45deg_bins_from_east": [
+   29,
+   0,
+   0,
+   0,
+   0,
+   39,
+   48,
+   1
+  ],
+  "photos_total": 117,
+  "sh_swing_median_255": 4.5
+ },
+ "Chair2": {
+  "splats": 48553,
+  "centre": [
+   -1.18,
+   0.123,
+   -0.821
+  ],
+  "height_m": 0.856,
+  "median_colour_rgb255": [
+   91.0,
+   98.0,
+   96.0
+  ],
+  "seen_q10_50_90": [
+   25.0,
+   58.0,
+   91.0
+  ],
+  "share_seen_lt10": 0.0068,
+  "opacity_weighted_share_seen_lt10": 0.0136,
+  "needle8_share": 0.0488,
+  "weight_in_carpet_4cm": 0.0185,
+  "photos_by_azimuth_45deg_bins_from_east": [
+   41,
+   0,
+   0,
+   0,
+   0,
+   0,
+   40,
+   36
+  ],
+  "photos_total": 117,
+  "sh_swing_median_255": 4.5
+ }
+}

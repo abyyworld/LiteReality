@@ -71,3 +71,8 @@ node_modules/
 
 # MuJoCo writes this into the working directory when a simulation goes unstable
 MUJOCO_LOG.TXT
+
+# Own repo (github.com/abyyworld/language-to-robot-actions)
+/language-to-robot-actions/
+# Per-view walkthrough renders (~20 MB each); the sheets and JSON next to them are kept
+results/quality/walkthrough_*/

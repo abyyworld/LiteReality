@@ -1,0 +1,226 @@
+{
+ "arm": "q_pose_opt_sh3",
+ "control": "difix_C",
+ "eval_set": "random",
+ "n_arm": 30,
+ "n_control": 30,
+ "n_paired": 30,
+ "all": {
+  "psnr": {
+   "mean_diff": -0.09816,
+   "se": 0.13838,
+   "t": -0.71,
+   "wins": 9,
+   "ties": 0,
+   "n": 30,
+   "better": "higher",
+   "arm_mean": 20.55461,
+   "control_mean": 20.65277
+  },
+  "psnr_cc": {
+   "mean_diff": -0.15091,
+   "se": 0.17374,
+   "t": -0.87,
+   "wins": 10,
+   "ties": 0,
+   "n": 30,
+   "better": "higher",
+   "arm_mean": 22.73384,
+   "control_mean": 22.88475
+  },
+  "psnr_cc_480": {
+   "mean_diff": -0.09911,
+   "se": 0.17271,
+   "t": -0.57,
+   "wins": 10,
+   "ties": 0,
+   "n": 30,
+   "better": "higher",
+   "arm_mean": 22.99642,
+   "control_mean": 23.09553
+  },
+  "ssim": {
+   "mean_diff": -0.01267,
+   "se": 0.00459,
+   "t": -2.76,
+   "wins": 3,
+   "ties": 0,
+   "n": 30,
+   "better": "higher",
+   "arm_mean": 0.84554,
+   "control_mean": 0.85821
+  },
+  "lpips": {
+   "mean_diff": -0.01984,
+   "se": 0.00483,
+   "t": -4.11,
+   "wins": 27,
+   "ties": 0,
+   "n": 30,
+   "better": "lower",
+   "arm_mean": 0.23935,
+   "control_mean": 0.2592
+  },
+  "hf_ratio": {
+   "mean_diff": 0.26107,
+   "se": 0.07242,
+   "t": 3.61,
+   "wins": 27,
+   "ties": 0,
+   "n": 30,
+   "better": "higher",
+   "arm_mean": 0.85284,
+   "control_mean": 0.59177
+  },
+  "lap_ratio": {
+   "mean_diff": 0.14752,
+   "se": 0.03871,
+   "t": 3.81,
+   "wins": 27,
+   "ties": 0,
+   "n": 30,
+   "better": "higher",
+   "arm_mean": 1.09428,
+   "control_mean": 0.94675
+  },
+  "half_power_cyc_px1920": {
+   "mean_diff": 0.05208,
+   "se": 0.02059,
+   "t": 2.53,
+   "wins": 15,
+   "ties": 7,
+   "n": 22,
+   "better": "higher",
+   "arm_mean": 0.13305,
+   "control_mean": 0.08096
+  },
+  "psnr_openings": {
+   "mean_diff": -0.18273,
+   "se": 0.27185,
+   "t": -0.67,
+   "wins": 11,
+   "ties": 0,
+   "n": 25,
+   "better": "higher",
+   "arm_mean": 22.24161,
+   "control_mean": 22.42434
+  },
+  "psnr_objects": {
+   "mean_diff": -0.01844,
+   "se": 0.32469,
+   "t": -0.06,
+   "wins": 10,
+   "ties": 0,
+   "n": 17,
+   "better": "higher",
+   "arm_mean": 20.53032,
+   "control_mean": 20.54876
+  }
+ },
+ "unseen": {
+  "psnr": {
+   "mean_diff": -0.0101,
+   "se": 0.0023,
+   "t": -4.39,
+   "wins": 0,
+   "ties": 0,
+   "n": 2,
+   "better": "higher",
+   "arm_mean": 16.6241,
+   "control_mean": 16.6342
+  },
+  "psnr_cc": {
+   "mean_diff": -0.42135,
+   "se": 0.17975,
+   "t": -2.34,
+   "wins": 0,
+   "ties": 0,
+   "n": 2,
+   "better": "higher",
+   "arm_mean": 18.84535,
+   "control_mean": 19.2667
+  },
+  "psnr_cc_480": {
+   "mean_diff": -0.44095,
+   "se": 0.19995,
+   "t": -2.21,
+   "wins": 0,
+   "ties": 0,
+   "n": 2,
+   "better": "higher",
+   "arm_mean": 18.88035,
+   "control_mean": 19.3213
+  },
+  "ssim": {
+   "mean_diff": -0.01065,
+   "se": 0.00695,
+   "t": -1.53,
+   "wins": 0,
+   "ties": 0,
+   "n": 2,
+   "better": "higher",
+   "arm_mean": 0.8432,
+   "control_mean": 0.85385
+  },
+  "lpips": {
+   "mean_diff": -0.0041,
+   "se": 0.005,
+   "t": -0.82,
+   "wins": 1,
+   "ties": 0,
+   "n": 2,
+   "better": "lower",
+   "arm_mean": 0.33075,
+   "control_mean": 0.33485
+  },
+  "hf_ratio": {
+   "mean_diff": -0.0395,
+   "se": 0.0311,
+   "t": -1.27,
+   "wins": 0,
+   "ties": 0,
+   "n": 2,
+   "better": "higher",
+   "arm_mean": 1.9655,
+   "control_mean": 2.005
+  },
+  "lap_ratio": {
+   "mean_diff": -0.21375,
+   "se": 0.34515,
+   "t": -0.62,
+   "wins": 1,
+   "ties": 0,
+   "n": 2,
+   "better": "higher",
+   "arm_mean": 3.04225,
+   "control_mean": 3.256
+  },
+  "psnr_openings": {
+   "mean_diff": -0.4181,
+   "se": NaN,
+   "t": null,
+   "wins": 0,
+   "ties": 0,
+   "n": 1,
+   "better": "higher",
+   "arm_mean": 16.6012,
+   "control_mean": 17.0193
+  },
+  "psnr_objects": {
+   "mean_diff": -0.996,
+   "se": NaN,
+   "t": null,
+   "wins": 0,
+   "ties": 0,
+   "n": 1,
+   "better": "higher",
+   "arm_mean": 15.3058,
+   "control_mean": 16.3018
+  }
+ },
+ "n_unseen": 2,
+ "unseen_rows": [
+  821,
+  1097
+ ]
+}

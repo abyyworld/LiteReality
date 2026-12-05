@@ -1,0 +1,855 @@
+{
+ "2": {
+  "cables": {
+   "pixels": 38493,
+   "mean_alpha": 0.992,
+   "topk_captures": 0.785,
+   "splats": 11365,
+   "weight_share": {
+    "room": 0.9796,
+    "Chair0": 0.0,
+    "Chair1": 0.0084,
+    "Chair2": 0.0,
+    "Wall0_Door_0": 0.0,
+    "synthetic_fill": 0.0121
+   },
+   "needle8_share": 0.0525,
+   "needle20_share": 0.0053,
+   "seen_lt10_share": 0.0173,
+   "seen_lt30_share": 0.0706,
+   "sh_swing_mean_255": 4.51,
+   "aniso_q10_50_90": [
+    1.206,
+    2.254,
+    5.755
+   ],
+   "long_axis_cm_q10_50_90": [
+    0.921,
+    1.95,
+    3.877
+   ],
+   "opacity_q10_50_90": [
+    0.114,
+    0.396,
+    0.953
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    4.496,
+    8.992
+   ],
+   "seen_q10_50_90": [
+    42.0,
+    81.0,
+    99.0
+   ],
+   "top4000_needles": {
+    "weight": 0.0399,
+    "mean_abs_cos": 0.574,
+    "share_axis_within_30deg_of_rays": 0.065,
+    "len_px_photos_median": 35.03,
+    "len_px_view_median": 34.75,
+    "photos_median": 82.0
+   },
+   "top4000_others": {
+    "weight": 0.8531,
+    "mean_abs_cos": 0.53,
+    "share_axis_within_30deg_of_rays": 0.028,
+    "len_px_photos_median": 21.31,
+    "len_px_view_median": 22.13,
+    "photos_median": 81.0
+   },
+   "top4000_unseen_weight": 0.0006
+  },
+  "tower_wisps": {
+   "pixels": 9729,
+   "mean_alpha": 0.951,
+   "topk_captures": 0.831,
+   "splats": 2112,
+   "weight_share": {
+    "room": 0.945,
+    "Chair0": 0.0,
+    "Chair1": 0.0,
+    "Chair2": 0.0,
+    "Wall0_Door_0": 0.0,
+    "synthetic_fill": 0.055
+   },
+   "needle8_share": 0.0522,
+   "needle20_share": 0.0049,
+   "seen_lt10_share": 0.097,
+   "seen_lt30_share": 0.631,
+   "sh_swing_mean_255": 3.16,
+   "aniso_q10_50_90": [
+    1.064,
+    1.868,
+    5.755
+   ],
+   "long_axis_cm_q10_50_90": [
+    1.183,
+    2.352,
+    6.805
+   ],
+   "opacity_q10_50_90": [
+    0.125,
+    0.471,
+    0.965
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    2.596,
+    6.868
+   ],
+   "seen_q10_50_90": [
+    10.0,
+    24.0,
+    52.0
+   ],
+   "top4000_needles": {
+    "weight": 0.0472,
+    "mean_abs_cos": 0.445,
+    "share_axis_within_30deg_of_rays": 0.061,
+    "len_px_photos_median": 32.76,
+    "len_px_view_median": 29.22,
+    "photos_median": 27.0
+   },
+   "top4000_others": {
+    "weight": 0.9521,
+    "mean_abs_cos": 0.446,
+    "share_axis_within_30deg_of_rays": 0.049,
+    "len_px_photos_median": 20.2,
+    "len_px_view_median": 19.62,
+    "photos_median": 30.0
+   },
+   "top4000_unseen_weight": 0.0006
+  },
+  "monitor_tower_gap": {
+   "pixels": 4539,
+   "mean_alpha": 0.99,
+   "topk_captures": 0.806,
+   "splats": 1370,
+   "weight_share": {
+    "room": 0.7854,
+    "Chair0": 0.0,
+    "Chair1": 0.01,
+    "Chair2": 0.0,
+    "Wall0_Door_0": 0.0,
+    "synthetic_fill": 0.2046
+   },
+   "needle8_share": 0.0787,
+   "needle20_share": 0.0173,
+   "seen_lt10_share": 0.129,
+   "seen_lt30_share": 0.2328,
+   "sh_swing_mean_255": 4.83,
+   "aniso_q10_50_90": [
+    1.0,
+    1.989,
+    6.521
+   ],
+   "long_axis_cm_q10_50_90": [
+    0.921,
+    1.616,
+    3.422
+   ],
+   "opacity_q10_50_90": [
+    0.118,
+    0.569,
+    0.957
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    4.496,
+    10.383
+   ],
+   "seen_q10_50_90": [
+    8.0,
+    71.0,
+    96.0
+   ],
+   "top4000_needles": {
+    "weight": 0.0757,
+    "mean_abs_cos": 0.484,
+    "share_axis_within_30deg_of_rays": 0.01,
+    "len_px_photos_median": 28.35,
+    "len_px_view_median": 33.63,
+    "photos_median": 86.0
+   },
+   "top4000_others": {
+    "weight": 0.923,
+    "mean_abs_cos": 0.438,
+    "share_axis_within_30deg_of_rays": 0.032,
+    "len_px_photos_median": 17.87,
+    "len_px_view_median": 19.03,
+    "photos_median": 80.0
+   },
+   "top4000_unseen_weight": 0.0013
+  },
+  "desk_haze": {
+   "pixels": 25088,
+   "mean_alpha": 1.0,
+   "topk_captures": 0.859,
+   "splats": 3833,
+   "weight_share": {
+    "room": 0.9967,
+    "Chair0": 0.0,
+    "Chair1": 0.0028,
+    "Chair2": 0.0,
+    "Wall0_Door_0": 0.0,
+    "synthetic_fill": 0.0005
+   },
+   "needle8_share": 0.0211,
+   "needle20_share": 0.0007,
+   "seen_lt10_share": 0.0038,
+   "seen_lt30_share": 0.0064,
+   "sh_swing_mean_255": 2.09,
+   "aniso_q10_50_90": [
+    1.133,
+    1.649,
+    3.955
+   ],
+   "long_axis_cm_q10_50_90": [
+    1.111,
+    2.075,
+    3.422
+   ],
+   "opacity_q10_50_90": [
+    0.153,
+    0.659,
+    0.992
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    0.0,
+    5.804
+   ],
+   "seen_q10_50_90": [
+    44.0,
+    62.0,
+    80.0
+   ],
+   "top4000_needles": {
+    "weight": 0.0181,
+    "mean_abs_cos": 0.64,
+    "share_axis_within_30deg_of_rays": 0.0,
+    "len_px_photos_median": 28.04,
+    "len_px_view_median": 30.49,
+    "photos_median": 73.5
+   },
+   "top4000_others": {
+    "weight": 0.9818,
+    "mean_abs_cos": 0.553,
+    "share_axis_within_30deg_of_rays": 0.0,
+    "len_px_photos_median": 19.47,
+    "len_px_view_median": 21.73,
+    "photos_median": 73.0
+   },
+   "top4000_unseen_weight": 0.0002
+  },
+  "control_desk": {
+   "pixels": 6936,
+   "mean_alpha": 1.0,
+   "topk_captures": 0.835,
+   "splats": 1898,
+   "weight_share": {
+    "room": 0.9845,
+    "Chair0": 0.0,
+    "Chair1": 0.0155,
+    "Chair2": 0.0,
+    "Wall0_Door_0": 0.0,
+    "synthetic_fill": 0.0
+   },
+   "needle8_share": 0.0629,
+   "needle20_share": 0.0045,
+   "seen_lt10_share": 0.0002,
+   "seen_lt30_share": 0.0008,
+   "sh_swing_mean_255": 4.1,
+   "aniso_q10_50_90": [
+    1.206,
+    2.399,
+    6.941
+   ],
+   "long_axis_cm_q10_50_90": [
+    1.183,
+    2.075,
+    3.642
+   ],
+   "opacity_q10_50_90": [
+    0.133,
+    0.647,
+    0.996
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    3.671,
+    8.208
+   ],
+   "seen_q10_50_90": [
+    69.0,
+    75.0,
+    92.0
+   ],
+   "top4000_needles": {
+    "weight": 0.0598,
+    "mean_abs_cos": 0.608,
+    "share_axis_within_30deg_of_rays": 0.0,
+    "len_px_photos_median": 29.85,
+    "len_px_view_median": 26.26,
+    "photos_median": 89.0
+   },
+   "top4000_others": {
+    "weight": 0.9402,
+    "mean_abs_cos": 0.565,
+    "share_axis_within_30deg_of_rays": 0.0,
+    "len_px_photos_median": 21.1,
+    "len_px_view_median": 17.57,
+    "photos_median": 81.0
+   },
+   "top4000_unseen_weight": 0.0
+  }
+ },
+ "3": {
+  "tower_streaks": {
+   "pixels": 12192,
+   "mean_alpha": 0.998,
+   "topk_captures": 0.772,
+   "splats": 7029,
+   "weight_share": {
+    "room": 0.9726,
+    "Chair0": 0.0,
+    "Chair1": 0.0085,
+    "Chair2": 0.0,
+    "Wall0_Door_0": 0.0,
+    "synthetic_fill": 0.0189
+   },
+   "needle8_share": 0.0567,
+   "needle20_share": 0.0062,
+   "seen_lt10_share": 0.0147,
+   "seen_lt30_share": 0.1659,
+   "sh_swing_mean_255": 4.63,
+   "aniso_q10_50_90": [
+    1.133,
+    2.254,
+    6.126
+   ],
+   "long_axis_cm_q10_50_90": [
+    0.98,
+    2.075,
+    4.677
+   ],
+   "opacity_q10_50_90": [
+    0.114,
+    0.416,
+    0.949
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    4.496,
+    8.992
+   ],
+   "seen_q10_50_90": [
+    23.0,
+    81.0,
+    97.0
+   ],
+   "top4000_needles": {
+    "weight": 0.0468,
+    "mean_abs_cos": 0.516,
+    "share_axis_within_30deg_of_rays": 0.037,
+    "len_px_photos_median": 30.05,
+    "len_px_view_median": 20.73,
+    "photos_median": 81.0
+   },
+   "top4000_others": {
+    "weight": 0.9146,
+    "mean_abs_cos": 0.484,
+    "share_axis_within_30deg_of_rays": 0.016,
+    "len_px_photos_median": 21.11,
+    "len_px_view_median": 13.92,
+    "photos_median": 83.0
+   },
+   "top4000_unseen_weight": 0.001
+  },
+  "desk_edge_smear": {
+   "pixels": 17005,
+   "mean_alpha": 0.993,
+   "topk_captures": 0.833,
+   "splats": 6882,
+   "weight_share": {
+    "room": 0.8254,
+    "Chair0": 0.0,
+    "Chair1": 0.1744,
+    "Chair2": 0.0,
+    "Wall0_Door_0": 0.0,
+    "synthetic_fill": 0.0002
+   },
+   "needle8_share": 0.0354,
+   "needle20_share": 0.0049,
+   "seen_lt10_share": 0.018,
+   "seen_lt30_share": 0.1386,
+   "sh_swing_mean_255": 3.29,
+   "aniso_q10_50_90": [
+    1.133,
+    1.989,
+    5.078
+   ],
+   "long_axis_cm_q10_50_90": [
+    1.044,
+    2.209,
+    4.979
+   ],
+   "opacity_q10_50_90": [
+    0.145,
+    0.529,
+    0.988
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    2.596,
+    7.342
+   ],
+   "seen_q10_50_90": [
+    22.0,
+    68.0,
+    84.0
+   ],
+   "top4000_needles": {
+    "weight": 0.0314,
+    "mean_abs_cos": 0.631,
+    "share_axis_within_30deg_of_rays": 0.01,
+    "len_px_photos_median": 30.1,
+    "len_px_view_median": 21.46,
+    "photos_median": 77.0
+   },
+   "top4000_others": {
+    "weight": 0.9451,
+    "mean_abs_cos": 0.553,
+    "share_axis_within_30deg_of_rays": 0.015,
+    "len_px_photos_median": 22.63,
+    "len_px_view_median": 15.7,
+    "photos_median": 74.0
+   },
+   "top4000_unseen_weight": 0.0003
+  },
+  "chair_rest_pose": {
+   "pixels": 34354,
+   "mean_alpha": 0.991,
+   "topk_captures": 0.787,
+   "splats": 32474,
+   "weight_share": {
+    "room": 0.2824,
+    "Chair0": 0.0,
+    "Chair1": 0.4834,
+    "Chair2": 0.2276,
+    "Wall0_Door_0": 0.0,
+    "synthetic_fill": 0.0066
+   },
+   "needle8_share": 0.0534,
+   "needle20_share": 0.0089,
+   "seen_lt10_share": 0.0042,
+   "seen_lt30_share": 0.1559,
+   "sh_swing_mean_255": 4.3,
+   "aniso_q10_50_90": [
+    1.206,
+    2.254,
+    6.126
+   ],
+   "long_axis_cm_q10_50_90": [
+    0.764,
+    2.075,
+    5.3
+   ],
+   "opacity_q10_50_90": [
+    0.129,
+    0.439,
+    0.965
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    4.496,
+    8.992
+   ],
+   "seen_q10_50_90": [
+    26.0,
+    72.0,
+    109.0
+   ],
+   "top4000_needles": {
+    "weight": 0.0245,
+    "mean_abs_cos": 0.49,
+    "share_axis_within_30deg_of_rays": 0.073,
+    "len_px_photos_median": 52.79,
+    "len_px_view_median": 28.59,
+    "photos_median": 86.0
+   },
+   "top4000_others": {
+    "weight": 0.6932,
+    "mean_abs_cos": 0.502,
+    "share_axis_within_30deg_of_rays": 0.014,
+    "len_px_photos_median": 35.98,
+    "len_px_view_median": 16.44,
+    "photos_median": 75.0
+   },
+   "top4000_unseen_weight": 0.0001
+  },
+  "control_desk": {
+   "pixels": 3658,
+   "mean_alpha": 1.0,
+   "topk_captures": 0.866,
+   "splats": 2337,
+   "weight_share": {
+    "room": 0.9958,
+    "Chair0": 0.0,
+    "Chair1": 0.0033,
+    "Chair2": 0.0009,
+    "Wall0_Door_0": 0.0,
+    "synthetic_fill": 0.0
+   },
+   "needle8_share": 0.0168,
+   "needle20_share": 0.0014,
+   "seen_lt10_share": 0.0004,
+   "seen_lt30_share": 0.0011,
+   "sh_swing_mean_255": 1.09,
+   "aniso_q10_50_90": [
+    1.755,
+    3.49,
+    5.406
+   ],
+   "long_axis_cm_q10_50_90": [
+    1.832,
+    3.422,
+    4.677
+   ],
+   "opacity_q10_50_90": [
+    0.188,
+    0.725,
+    0.992
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    0.0,
+    3.671
+   ],
+   "seen_q10_50_90": [
+    81.0,
+    90.0,
+    102.0
+   ],
+   "top4000_needles": {
+    "weight": 0.0134,
+    "mean_abs_cos": 0.437,
+    "share_axis_within_30deg_of_rays": 0.007,
+    "len_px_photos_median": 52.61,
+    "len_px_view_median": 24.68,
+    "photos_median": 92.0
+   },
+   "top4000_others": {
+    "weight": 0.9866,
+    "mean_abs_cos": 0.46,
+    "share_axis_within_30deg_of_rays": 0.026,
+    "len_px_photos_median": 30.68,
+    "len_px_view_median": 15.39,
+    "photos_median": 92.0
+   },
+   "top4000_unseen_weight": 0.0
+  }
+ },
+ "5": {
+  "door_purple_pink": {
+   "pixels": 4056,
+   "mean_alpha": 1.0,
+   "topk_captures": 0.996,
+   "splats": 1034,
+   "weight_share": {
+    "room": 0.0,
+    "Chair0": 0.0,
+    "Chair1": 0.0,
+    "Chair2": 0.0,
+    "Wall0_Door_0": 0.2248,
+    "synthetic_fill": 0.7752
+   },
+   "needle8_share": 0.0018,
+   "needle20_share": 0.0002,
+   "seen_lt10_share": 0.0,
+   "seen_lt30_share": 0.0,
+   "sh_swing_mean_255": 0.0,
+   "aniso_q10_50_90": [
+    1.0,
+    1.0,
+    2.117
+   ],
+   "long_axis_cm_q10_50_90": [
+    0.865,
+    0.865,
+    5.3
+   ],
+   "opacity_q10_50_90": [
+    0.878,
+    0.98,
+    0.98
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "seen_q10_50_90": [
+    100.0,
+    103.0,
+    106.0
+   ],
+   "top4000_needles": {
+    "weight": 0.0015,
+    "mean_abs_cos": 0.103,
+    "share_axis_within_30deg_of_rays": 0.0,
+    "len_px_photos_median": 34.72,
+    "len_px_view_median": 25.82,
+    "photos_median": 106.0
+   },
+   "top4000_others": {
+    "weight": 0.9985,
+    "mean_abs_cos": 0.815,
+    "share_axis_within_30deg_of_rays": 0.118,
+    "len_px_photos_median": 4.18,
+    "len_px_view_median": 8.71,
+    "photos_median": 104.0
+   },
+   "top4000_unseen_weight": 0.0
+  },
+  "door_green_top": {
+   "pixels": 5084,
+   "mean_alpha": 1.0,
+   "topk_captures": 0.994,
+   "splats": 1401,
+   "weight_share": {
+    "room": 0.0,
+    "Chair0": 0.0,
+    "Chair1": 0.0,
+    "Chair2": 0.0,
+    "Wall0_Door_0": 0.2019,
+    "synthetic_fill": 0.7981
+   },
+   "needle8_share": 0.0151,
+   "needle20_share": 0.0042,
+   "seen_lt10_share": 0.0,
+   "seen_lt30_share": 0.0,
+   "sh_swing_mean_255": 0.0,
+   "aniso_q10_50_90": [
+    1.0,
+    1.0,
+    2.399
+   ],
+   "long_axis_cm_q10_50_90": [
+    0.865,
+    0.865,
+    3.642
+   ],
+   "opacity_q10_50_90": [
+    0.839,
+    0.98,
+    0.98
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "seen_q10_50_90": [
+    92.0,
+    97.0,
+    100.0
+   ],
+   "top4000_needles": {
+    "weight": 0.0146,
+    "mean_abs_cos": 0.243,
+    "share_axis_within_30deg_of_rays": 0.0,
+    "len_px_photos_median": 40.75,
+    "len_px_view_median": 27.23,
+    "photos_median": 97.0
+   },
+   "top4000_others": {
+    "weight": 0.9854,
+    "mean_abs_cos": 0.747,
+    "share_axis_within_30deg_of_rays": 0.05,
+    "len_px_photos_median": 5.53,
+    "len_px_view_median": 9.55,
+    "photos_median": 97.0
+   },
+   "top4000_unseen_weight": 0.0
+  },
+  "door_glass_strip": {
+   "pixels": 13674,
+   "mean_alpha": 1.0,
+   "topk_captures": 0.923,
+   "splats": 4610,
+   "weight_share": {
+    "room": 0.2829,
+    "Chair0": 0.0,
+    "Chair1": 0.0,
+    "Chair2": 0.0,
+    "Wall0_Door_0": 0.0506,
+    "synthetic_fill": 0.6666
+   },
+   "needle8_share": 0.0276,
+   "needle20_share": 0.0059,
+   "seen_lt10_share": 0.0001,
+   "seen_lt30_share": 0.0001,
+   "sh_swing_mean_255": 0.16,
+   "aniso_q10_50_90": [
+    1.0,
+    1.0,
+    2.399
+   ],
+   "long_axis_cm_q10_50_90": [
+    0.865,
+    0.865,
+    4.677
+   ],
+   "opacity_q10_50_90": [
+    0.255,
+    0.957,
+    0.98
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "seen_q10_50_90": [
+    73.0,
+    97.0,
+    109.0
+   ],
+   "top4000_needles": {
+    "weight": 0.0243,
+    "mean_abs_cos": 0.271,
+    "share_axis_within_30deg_of_rays": 0.031,
+    "len_px_photos_median": 41.31,
+    "len_px_view_median": 27.15,
+    "photos_median": 99.0
+   },
+   "top4000_others": {
+    "weight": 0.9756,
+    "mean_abs_cos": 0.543,
+    "share_axis_within_30deg_of_rays": 0.008,
+    "len_px_photos_median": 8.58,
+    "len_px_view_median": 10.29,
+    "photos_median": 96.0
+   },
+   "top4000_unseen_weight": 0.0
+  },
+  "door_face": {
+   "pixels": 20925,
+   "mean_alpha": 0.999,
+   "topk_captures": 0.888,
+   "splats": 4872,
+   "weight_share": {
+    "room": 0.0186,
+    "Chair0": 0.0,
+    "Chair1": 0.0,
+    "Chair2": 0.0,
+    "Wall0_Door_0": 0.3912,
+    "synthetic_fill": 0.5902
+   },
+   "needle8_share": 0.0036,
+   "needle20_share": 0.0002,
+   "seen_lt10_share": 0.0,
+   "seen_lt30_share": 0.0,
+   "sh_swing_mean_255": 0.05,
+   "aniso_q10_50_90": [
+    1.0,
+    1.0,
+    2.894
+   ],
+   "long_axis_cm_q10_50_90": [
+    0.865,
+    0.865,
+    9.901
+   ],
+   "opacity_q10_50_90": [
+    0.216,
+    0.647,
+    0.98
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "seen_q10_50_90": [
+    68.0,
+    81.0,
+    106.0
+   ],
+   "top4000_needles": {
+    "weight": 0.0019,
+    "mean_abs_cos": 0.249,
+    "share_axis_within_30deg_of_rays": 0.0,
+    "len_px_photos_median": 47.78,
+    "len_px_view_median": 36.94,
+    "photos_median": 99.0
+   },
+   "top4000_others": {
+    "weight": 0.9938,
+    "mean_abs_cos": 0.635,
+    "share_axis_within_30deg_of_rays": 0.039,
+    "len_px_photos_median": 5.74,
+    "len_px_view_median": 8.87,
+    "photos_median": 81.0
+   },
+   "top4000_unseen_weight": 0.0
+  },
+  "control_wall": {
+   "pixels": 17980,
+   "mean_alpha": 0.999,
+   "topk_captures": 0.873,
+   "splats": 2413,
+   "weight_share": {
+    "room": 1.0,
+    "Chair0": 0.0,
+    "Chair1": 0.0,
+    "Chair2": 0.0,
+    "Wall0_Door_0": 0.0,
+    "synthetic_fill": 0.0
+   },
+   "needle8_share": 0.0,
+   "needle20_share": 0.0,
+   "seen_lt10_share": 0.0003,
+   "seen_lt30_share": 0.0003,
+   "sh_swing_mean_255": 0.02,
+   "aniso_q10_50_90": [
+    1.206,
+    1.755,
+    3.279
+   ],
+   "long_axis_cm_q10_50_90": [
+    2.503,
+    3.214,
+    4.127
+   ],
+   "opacity_q10_50_90": [
+    0.161,
+    0.522,
+    0.976
+   ],
+   "sh_swing_255_q10_50_90": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "seen_q10_50_90": [
+    76.0,
+    80.0,
+    85.0
+   ],
+   "top4000_needles": null,
+   "top4000_others": {
+    "weight": 1.0,
+    "mean_abs_cos": 0.243,
+    "share_axis_within_30deg_of_rays": 0.0,
+    "len_px_photos_median": 33.38,
+    "len_px_view_median": 26.75,
+    "photos_median": 80.0
+   },
+   "top4000_unseen_weight": 0.0
+  }
+ }
+}

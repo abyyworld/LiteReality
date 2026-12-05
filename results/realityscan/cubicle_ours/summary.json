@@ -1,0 +1,310 @@
+{
+ "what": "Our own alignment of the 197-photo cubicle capture: ALIKED n16rot + LightGlue + COLMAP 4.2.1 (pycolmap), for the RealityScan comparison",
+ "where_run": "LOCAL Mac (Apple M4, CPU only), NOT Modal: every Modal launch this round was refused with 'Workspace ac-HObjS2P2RQM9ZvKxgpF6by is paused' (billing over the monthly credit). Modal spend: $0.",
+ "inputs": {
+  "photos": 197,
+  "used": 193,
+  "fed_at": "1440x1920 (jpg_1920, upright portrait, EXIF orientation 1)",
+  "excluded": [
+   "IMG_1795621048824.jpg hand in frame",
+   "IMG_1795634680121.jpg hand in frame (lower left, at the door handle)",
+   "IMG_1795634696001.jpg severe motion blur",
+   "IMG_1795634702121.jpg severe motion blur"
+  ],
+  "sessions": "150 + 47 photos, gap 3 h 43 min after the 150th"
+ },
+ "camera_prior": {
+  "model": "SIMPLE_RADIAL, one shared camera",
+  "f35mm": 24.0,
+  "rule": "35 mm equivalent is on the diagonal (43.27 mm): f = 24/43.267 * diag_px",
+  "f_px_at_1440x1920": 1331.3,
+  "f_px_at_3024x4032": 2795.6,
+  "cx_cy": [
+   720,
+   960
+  ],
+  "not_used": "24/36 * long side = 1280 px (would be 4% short)"
+ },
+ "features": {
+  "type": "ALIKED n16rot (BSD-3-Clause), official PyTorch weights via github.com/cvg/LightGlue @5a650c4",
+  "max_keypoints": 4096,
+  "detection_threshold": 0.005,
+  "seconds": 162.0
+ },
+ "matching": {
+  "type": "LightGlue for ALIKED (Apache-2.0), CPU, 3 processes x 3 threads",
+  "pairs_total": 18528,
+  "screen": "every pair scored by mutual-NN ALIKED descriptor matches (cos>0.8), 496 s",
+  "lightglue_pairs": 5636,
+  "rule": "top-40 screened partners per photo + any pair with >=40 mutual NN + time neighbours 1..5, plus 400 random rejected pairs as a recall check",
+  "keypoints_in_lightglue": "first 600 pairs with all 4096, remaining 5036 with the top-2048 by score (CPU LightGlue at 4096 ran ~6 s/pair/process; MPS ran out of memory)",
+  "lightglue_wall_seconds": {
+   "4096_phase_wasted_partly": 1860,
+   "2048_phase": 2486
+  },
+  "verified_pairs": 3155,
+  "inlier_matches": 673244,
+  "recall_check": "70/400 random screened-out pairs verify with >=15 inliers, 13/400 with >=50 (max 133): extrapolated ~2326 weak and ~432 strong pairs were not matched. NOT a full exhaustive LightGlue run."
+ },
+ "best": "incremental",
+ "runs": {
+  "incremental": {
+   "registered": 184,
+   "of": 193,
+   "registered_session1": 145,
+   "registered_session2": 39,
+   "points3D": 42660,
+   "observations": 211328,
+   "mean_track_length": 4.954,
+   "mean_obs_per_image": 1148.5,
+   "mean_reproj_px": 1.4201,
+   "camera": {
+    "model": "SIMPLE_RADIAL",
+    "params": [
+     1336.804,
+     720.0,
+     960.0,
+     0.0088
+    ],
+    "focal_vs_prior": 1.0041,
+    "focal_at_4032": 2807.3
+   },
+   "seconds": 191.3,
+   "missing": [
+    "IMG_1795621072919.jpg",
+    "IMG_1795621074146.jpg",
+    "IMG_1795621090402.jpg",
+    "IMG_1795621090903.jpg",
+    "IMG_1795634659844.jpg",
+    "IMG_1795634660787.jpg",
+    "IMG_1795634661542.jpg",
+    "IMG_1795634662814.jpg",
+    "IMG_1795634663381.jpg"
+   ],
+   "n_models": 1,
+   "note": "BEST (kept as our_colmap/sparse/0 + sparse_txt/0). COLMAP incremental mapper, pairs >= 15 inliers."
+  },
+  "incremental_mm50": {
+   "registered": 182,
+   "of": 193,
+   "registered_session1": 144,
+   "registered_session2": 38,
+   "points3D": 41959,
+   "observations": 209652,
+   "mean_track_length": 4.997,
+   "mean_obs_per_image": 1151.9,
+   "mean_reproj_px": 1.4236,
+   "camera": {
+    "model": "SIMPLE_RADIAL",
+    "params": [
+     1333.1944,
+     720.0,
+     960.0,
+     0.0069
+    ],
+    "focal_vs_prior": 1.0014,
+    "focal_at_4032": 2799.7
+   },
+   "seconds": 182.4,
+   "missing": [
+    "IMG_1795621072919.jpg",
+    "IMG_1795621074146.jpg",
+    "IMG_1795621090402.jpg",
+    "IMG_1795621090903.jpg",
+    "IMG_1795621095180.jpg",
+    "IMG_1795634659015.jpg",
+    "IMG_1795634659844.jpg",
+    "IMG_1795634660787.jpg",
+    "IMG_1795634661542.jpg",
+    "IMG_1795634662814.jpg",
+    "IMG_1795634663381.jpg"
+   ],
+   "n_models": 1,
+   "rotation_agreement_with_best_within_3deg": "180/182",
+   "note": "incremental mapper, pairs >= 50 inliers: same model (180/182 photos agree within 3 deg)."
+  },
+  "global_mm50": {
+   "registered": 183,
+   "of": 193,
+   "registered_session1": 144,
+   "registered_session2": 39,
+   "points3D": 21959,
+   "observations": 127605,
+   "mean_track_length": 5.811,
+   "mean_obs_per_image": 697.3,
+   "mean_reproj_px": 1.866,
+   "camera": {
+    "model": "SIMPLE_RADIAL",
+    "params": [
+     1360.1714,
+     720.0,
+     960.0,
+     0.01
+    ],
+    "focal_vs_prior": 1.0217,
+    "focal_at_4032": 2856.4
+   },
+   "seconds": 17.4,
+   "missing": [
+    "IMG_1795621072919.jpg",
+    "IMG_1795621074146.jpg",
+    "IMG_1795621090402.jpg",
+    "IMG_1795621090903.jpg",
+    "IMG_1795621095180.jpg",
+    "IMG_1795634659844.jpg",
+    "IMG_1795634660787.jpg",
+    "IMG_1795634661542.jpg",
+    "IMG_1795634662814.jpg",
+    "IMG_1795634663381.jpg"
+   ],
+   "n_models": 1,
+   "rotation_agreement_with_best_within_3deg": "176/183",
+   "note": "global mapper (GLOMAP in COLMAP 4), pairs >= 50 inliers: the good global result; 176/183 agree with best."
+  },
+  "global_mm100": {
+   "registered": 180,
+   "of": 193,
+   "registered_session1": 142,
+   "registered_session2": 38,
+   "points3D": 21991,
+   "observations": 129426,
+   "mean_track_length": 5.885,
+   "mean_obs_per_image": 719.0,
+   "mean_reproj_px": 1.7321,
+   "camera": {
+    "model": "SIMPLE_RADIAL",
+    "params": [
+     1356.3121,
+     720.0,
+     960.0,
+     0.0085
+    ],
+    "focal_vs_prior": 1.0188,
+    "focal_at_4032": 2848.3
+   },
+   "seconds": 16.7,
+   "missing": [
+    "IMG_1795621072007.jpg",
+    "IMG_1795621072919.jpg",
+    "IMG_1795621074146.jpg",
+    "IMG_1795621090402.jpg",
+    "IMG_1795621090903.jpg",
+    "IMG_1795621095180.jpg",
+    "IMG_1795621103910.jpg",
+    "IMG_1795634659015.jpg",
+    "IMG_1795634659844.jpg",
+    "IMG_1795634660787.jpg",
+    "IMG_1795634661542.jpg",
+    "IMG_1795634662814.jpg",
+    "IMG_1795634663381.jpg"
+   ],
+   "n_models": 1,
+   "rotation_agreement_with_best_within_3deg": "173/180",
+   "note": "global mapper, pairs >= 100 inliers."
+  },
+  "global": {
+   "registered": 185,
+   "of": 193,
+   "registered_session1": 146,
+   "registered_session2": 39,
+   "points3D": 22799,
+   "observations": 126947,
+   "mean_track_length": 5.568,
+   "mean_obs_per_image": 686.2,
+   "mean_reproj_px": 2.0103,
+   "camera": {
+    "model": "SIMPLE_RADIAL",
+    "params": [
+     1354.1669,
+     720.0,
+     960.0,
+     0.0074
+    ],
+    "focal_vs_prior": 1.0172,
+    "focal_at_4032": 2843.8
+   },
+   "seconds": 20.5,
+   "missing": [
+    "IMG_1795621074146.jpg",
+    "IMG_1795621090402.jpg",
+    "IMG_1795621090903.jpg",
+    "IMG_1795634659844.jpg",
+    "IMG_1795634660787.jpg",
+    "IMG_1795634661542.jpg",
+    "IMG_1795634662814.jpg",
+    "IMG_1795634663381.jpg"
+   ],
+   "n_models": 1,
+   "rotation_agreement_with_best_within_3deg": "98/184",
+   "note": "global mapper with the default 15-inlier pairs: BROKEN. Weak pairs (15-49 inliers, repeated desks/monitors/blinds) fold it: 7 cameras thrown far outside the room, a doubled window wall, only 98/184 photos agree with the other runs."
+  },
+  "global_grav": {
+   "registered": 160,
+   "of": 193,
+   "registered_session1": 128,
+   "registered_session2": 32,
+   "points3D": 18958,
+   "observations": 103317,
+   "mean_track_length": 5.45,
+   "mean_obs_per_image": 645.7,
+   "mean_reproj_px": 2.0704,
+   "camera": {
+    "model": "SIMPLE_RADIAL",
+    "params": [
+     1341.2245,
+     720.0,
+     960.0,
+     0.0053
+    ],
+    "focal_vs_prior": 1.0075,
+    "focal_at_4032": 2816.6
+   },
+   "seconds": 17.7,
+   "missing": [
+    "IMG_1795621029511.jpg",
+    "IMG_1795621072919.jpg",
+    "IMG_1795621074146.jpg",
+    "IMG_1795621090402.jpg",
+    "IMG_1795621090903.jpg",
+    "IMG_1795621097717.jpg",
+    "IMG_1795621103910.jpg",
+    "IMG_1795621130550.jpg",
+    "IMG_1795621131142.jpg",
+    "IMG_1795621135635.jpg",
+    "IMG_1795621137030.jpg",
+    "IMG_1795621137836.jpg",
+    "IMG_1795621138134.jpg",
+    "IMG_1795621140646.jpg",
+    "IMG_1795621141022.jpg",
+    "IMG_1795621167926.jpg",
+    "IMG_1795621169336.jpg",
+    "IMG_1795621180337.jpg",
+    "IMG_1795621182242.jpg",
+    "IMG_1795621185442.jpg",
+    "IMG_1795621186542.jpg",
+    "IMG_1795634659844.jpg",
+    "IMG_1795634660787.jpg",
+    "IMG_1795634661542.jpg",
+    "IMG_1795634662814.jpg",
+    "IMG_1795634663381.jpg",
+    "IMG_1795634688177.jpg",
+    "IMG_1795634689136.jpg",
+    "IMG_1795634694944.jpg",
+    "IMG_1795634697475.jpg",
+    "IMG_1795634699565.jpg",
+    "IMG_1795634699573.jpg",
+    "IMG_1795634706763.jpg"
+   ],
+   "n_models": 1,
+   "rotation_agreement_with_best_within_3deg": "79/160",
+   "note": "global mapper with each photo's XMP gravity as a prior: worse (160 registered). The RealityScan-app XMP gravity is wrong for many steep shots (e.g. it says 50-70 deg down for photos that look level)."
+  }
+ },
+ "checks": {
+  "folds_duplicates": "best model: no camera outside the room, walls single in the plan view; the faint parallel bands ~1 unit outside the right and top walls sit only at window height (relative height 0.41-0.50 / 0.42-1.0), i.e. window recess/sill vs blinds, not a second full-height wall. Three different runs (incremental 15 and 50 inliers, global 50 inliers) agree on 174-180 photo rotations within 3 deg.",
+  "gravity_xmp": "per-photo XMP gravity vs model: level shots (|g_z|<0.35, n=90) median 1.6 deg; steep shots disagree by 30-70 deg in every run including the agreeing ones, and the photos themselves look level, so the XMP gravity is unreliable for them (not used as a quality metric).",
+  "unregistered_9": "all featureless: plain white walls (4), blinds/ceiling corners (5)"
+ },
+ "cost_usd": 0.0,
+ "total_wall_seconds_approx": 5263
+}

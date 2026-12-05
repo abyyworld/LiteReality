@@ -1,0 +1,41 @@
+{
+ "arms": {
+  "vipe": {
+   "ok": true,
+   "images_in_db": 693,
+   "posed": 693,
+   "missing": [],
+   "cameras": 1,
+   "points": 118051,
+   "observations": 1047077,
+   "track_median": 7.0,
+   "error_median_px": 1.5080493688583374,
+   "camera_out": "1 PINHOLE 1080 1920 1536.6900000000001 1536.6900000000001 540.5 960.5",
+   "poses_moved": 0,
+   "moved_examples": [],
+   "triangulate_s": 48.1,
+   "seconds": 68.1
+  },
+  "droid": {
+   "ok": true,
+   "images_in_db": 693,
+   "posed": 693,
+   "missing": [],
+   "cameras": 1,
+   "points": 111549,
+   "observations": 1015996,
+   "track_median": 7.0,
+   "error_median_px": 1.566419005393982,
+   "camera_out": "1 PINHOLE 1080 1920 1604 1604 540.5 960.5",
+   "poses_moved": 0,
+   "moved_examples": [],
+   "triangulate_s": 44.0,
+   "seconds": 50.1
+  }
+ },
+ "container_seconds": 132.1,
+ "colmap_image": "colmap/colmap:20261109.9263",
+ "db_from": "/vol/colmap/aliked_lg2/database.db",
+ "cpu": 8,
+ "memory_mb": 32768
+}

@@ -1,0 +1,98 @@
+{
+ "a": "/Users/abyyworld/LiteReality/run/atrium_stray_q/difix_C",
+ "b": "/Users/abyyworld/LiteReality/run/atrium_stray_q/q_long",
+ "points_a": 43673,
+ "points_b": 35764,
+ "centre": [
+  -0.515,
+  0.234,
+  -0.5824
+ ],
+ "T_b_from_a": [
+  [
+   0.9999985098682882,
+   0.0017141167126232565,
+   -0.00020509777178024242,
+   -0.004079514488481418
+  ],
+  [
+   -0.0017137968988318012,
+   0.9999973310195143,
+   0.0015494689525668657,
+   0.0016713076120407962
+  ],
+  [
+   0.0002077531950059071,
+   -0.0015491151477285182,
+   0.9999987785396884,
+   -0.0009898213023461853
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "pairs": 36109,
+ "rms_plane_mm": 6.066,
+ "rms_plane_mm_identity": 6.154,
+ "iterations": 40,
+ "rotation_deg": 0.1329,
+ "rotation_axis_deg_xyz": [
+  -0.0888,
+  -0.0118,
+  -0.0982
+ ],
+ "translation_mm": [
+  -4.08,
+  1.67,
+  -0.99
+ ],
+ "room_centre_moves_mm": [
+  -3.56,
+  1.65,
+  -1.46
+ ],
+ "room_centre_moves_mm_norm": 4.18,
+ "halves": [
+  {
+   "rotation_deg": 0.1501,
+   "rotation_axis_deg_xyz": [
+    -0.0942,
+    -0.023,
+    -0.1145
+   ],
+   "translation_mm": [
+    -4.29,
+    1.63,
+    -0.91
+   ],
+   "room_centre_moves_mm": [
+    -3.59,
+    1.71,
+    -1.5
+   ],
+   "room_centre_moves_mm_norm": 4.24
+  },
+  {
+   "rotation_deg": 0.1155,
+   "rotation_axis_deg_xyz": [
+    -0.0812,
+    -0.0008,
+    -0.0822
+   ],
+   "translation_mm": [
+    -4.0,
+    1.77,
+    -1.12
+   ],
+   "room_centre_moves_mm": [
+    -3.65,
+    1.68,
+    -1.46
+   ],
+   "room_centre_moves_mm_norm": 4.28
+  }
+ ]
+}

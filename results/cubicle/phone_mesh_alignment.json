@@ -1,0 +1,207 @@
+{
+ "what": "phone-app mesh (Test_Cubicle.obj) -> ours' levelled metric frame: x_ours = T[:3,:3] @ x_obj + T[:3,3] (scale folded into T); method: eval_rooms.py cmd_phone_align docstring",
+ "T_room_from_mesh": [
+  [
+   -1.2154909257710058,
+   -0.07841937443898467,
+   -0.9186794047391335,
+   1.308594317803357
+  ],
+  [
+   -0.9217753072685468,
+   0.13839262695102658,
+   1.2077737376373425,
+   -0.7887732695644003
+  ],
+  [
+   0.021253938205093335,
+   1.5173125980262268,
+   -0.15764005706856923,
+   1.1427636749562735
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "mesh_up_in_obj": [
+  0.0081,
+  0.994,
+  -0.1087
+ ],
+ "obj_tilt_from_y_deg": 6.26,
+ "chosen": {
+  "start": [
+   0.488,
+   1.5,
+   218.0
+  ],
+  "scale": 1.5256276208862065,
+  "floor_tilt_deg": 0.45593071232341803,
+  "seeds_in_footprint": 20494,
+  "seed_within_5cm": 0.42280667512442666,
+  "seed_median_m": 0.06605554044068743,
+  "wall_samples_within_6cm_of_a_seed": 0.32706666666666667
+ },
+ "mesh_height_m_at_this_scale": 2.693,
+ "all_starts": [
+  {
+   "start": [
+    0.488,
+    1.5,
+    218.0
+   ],
+   "scale": 1.5256276208862065,
+   "floor_tilt_deg": 0.45593071232341803,
+   "seeds_in_footprint": 20494,
+   "seed_within_5cm": 0.42280667512442666,
+   "seed_median_m": 0.06605554044068743,
+   "wall_samples_within_6cm_of_a_seed": 0.32706666666666667
+  },
+  {
+   "start": [
+    0.4489,
+    0.7,
+    206.0
+   ],
+   "scale": 0.7883178960322472,
+   "floor_tilt_deg": 1.5237327930670832,
+   "seeds_in_footprint": 9197,
+   "seed_within_5cm": 0.2755246275959552,
+   "seed_median_m": 0.13184286704094278,
+   "wall_samples_within_6cm_of_a_seed": 0.42355
+  },
+  {
+   "start": [
+    0.4389,
+    1.0,
+    316.0
+   ],
+   "scale": 1.097449962166473,
+   "floor_tilt_deg": 5.315013590234375,
+   "seeds_in_footprint": 7845,
+   "seed_within_5cm": 0.22434671765455705,
+   "seed_median_m": 0.13003406610511323,
+   "wall_samples_within_6cm_of_a_seed": 0.32016666666666665
+  },
+  {
+   "start": [
+    0.4351,
+    1.2,
+    314.0
+   ],
+   "scale": 1.2770911272852843,
+   "floor_tilt_deg": 5.6422212897354385,
+   "seeds_in_footprint": 8990,
+   "seed_within_5cm": 0.275083426028921,
+   "seed_median_m": 0.0983478505951646,
+   "wall_samples_within_6cm_of_a_seed": 0.18318333333333334
+  },
+  {
+   "start": [
+    0.4351,
+    1.5,
+    206.0
+   ],
+   "scale": 1.5443331446809025,
+   "floor_tilt_deg": 0.19184599501760433,
+   "seeds_in_footprint": 21435,
+   "seed_within_5cm": 0.378912992768836,
+   "seed_median_m": 0.07564691952748702,
+   "wall_samples_within_6cm_of_a_seed": 0.2487
+  },
+  {
+   "start": [
+    0.4316,
+    1.35,
+    312.0
+   ],
+   "scale": 1.4178331507312296,
+   "floor_tilt_deg": 3.571567140981985,
+   "seeds_in_footprint": 9491,
+   "seed_within_5cm": 0.36529343588662944,
+   "seed_median_m": 0.07748825648576539,
+   "wall_samples_within_6cm_of_a_seed": 0.15558333333333332
+  },
+  {
+   "start": [
+    0.4237,
+    1.2,
+    216.0
+   ],
+   "scale": 1.2674472924031754,
+   "floor_tilt_deg": 2.61740993513202,
+   "seeds_in_footprint": 16122,
+   "seed_within_5cm": 0.26237439523632305,
+   "seed_median_m": 0.13752207138084105,
+   "wall_samples_within_6cm_of_a_seed": 0.31438333333333335
+  },
+  {
+   "start": [
+    0.4236,
+    0.7,
+    350.0
+   ],
+   "scale": 0.7746365232137092,
+   "floor_tilt_deg": 5.970974932415807,
+   "seeds_in_footprint": 7950,
+   "seed_within_5cm": 0.4339622641509434,
+   "seed_median_m": 0.06253131347940252,
+   "wall_samples_within_6cm_of_a_seed": 0.5224
+  },
+  {
+   "start": [
+    0.4234,
+    0.9,
+    126.0
+   ],
+   "scale": 0.9357490004984933,
+   "floor_tilt_deg": 0.8514065604491259,
+   "seeds_in_footprint": 13158,
+   "seed_within_5cm": 0.22883416932664538,
+   "seed_median_m": 0.2397503756617389,
+   "wall_samples_within_6cm_of_a_seed": 0.3752666666666667
+  },
+  {
+   "start": [
+    0.4228,
+    0.7,
+    128.0
+   ],
+   "scale": 0.7265089882339036,
+   "floor_tilt_deg": 2.8372678753567184,
+   "seeds_in_footprint": 9194,
+   "seed_within_5cm": 0.29192951925168587,
+   "seed_median_m": 0.14261634361074116,
+   "wall_samples_within_6cm_of_a_seed": 0.45761666666666667
+  },
+  {
+   "start": [
+    0.4221,
+    0.9,
+    304.0
+   ],
+   "scale": 0.9537334251577794,
+   "floor_tilt_deg": 2.3013214592397,
+   "seeds_in_footprint": 5917,
+   "seed_within_5cm": 0.28037857022139595,
+   "seed_median_m": 0.1113506993566136,
+   "wall_samples_within_6cm_of_a_seed": 0.38303333333333334
+  },
+  {
+   "start": [
+    0.4149,
+    0.9,
+    208.0
+   ],
+   "scale": 0.9682896575197667,
+   "floor_tilt_deg": 3.5563082567020303,
+   "seeds_in_footprint": 11915,
+   "seed_within_5cm": 0.2580780528745279,
+   "seed_median_m": 0.13089653371011753,
+   "wall_samples_within_6cm_of_a_seed": 0.4458
+  }
+ ]
+}

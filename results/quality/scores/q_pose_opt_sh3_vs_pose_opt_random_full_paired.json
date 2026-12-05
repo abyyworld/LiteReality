@@ -1,0 +1,226 @@
+{
+ "arm": "q_pose_opt_sh3",
+ "control": "q_pose_opt",
+ "eval_set": "random",
+ "n_arm": 30,
+ "n_control": 30,
+ "n_paired": 30,
+ "all": {
+  "psnr": {
+   "mean_diff": 0.14455,
+   "se": 0.03525,
+   "t": 4.1,
+   "wins": 26,
+   "ties": 0,
+   "n": 30,
+   "better": "higher",
+   "arm_mean": 20.55461,
+   "control_mean": 20.41006
+  },
+  "psnr_cc": {
+   "mean_diff": 0.18514,
+   "se": 0.04241,
+   "t": 4.37,
+   "wins": 25,
+   "ties": 0,
+   "n": 30,
+   "better": "higher",
+   "arm_mean": 22.73384,
+   "control_mean": 22.5487
+  },
+  "psnr_cc_480": {
+   "mean_diff": 0.20614,
+   "se": 0.04599,
+   "t": 4.48,
+   "wins": 26,
+   "ties": 0,
+   "n": 30,
+   "better": "higher",
+   "arm_mean": 22.99642,
+   "control_mean": 22.79028
+  },
+  "ssim": {
+   "mean_diff": 0.00072,
+   "se": 0.0004,
+   "t": 1.78,
+   "wins": 13,
+   "ties": 3,
+   "n": 30,
+   "better": "higher",
+   "arm_mean": 0.84554,
+   "control_mean": 0.84482
+  },
+  "lpips": {
+   "mean_diff": -0.00483,
+   "se": 0.00092,
+   "t": -5.26,
+   "wins": 25,
+   "ties": 0,
+   "n": 30,
+   "better": "lower",
+   "arm_mean": 0.23935,
+   "control_mean": 0.24419
+  },
+  "hf_ratio": {
+   "mean_diff": 0.06212,
+   "se": 0.0207,
+   "t": 3.0,
+   "wins": 27,
+   "ties": 0,
+   "n": 30,
+   "better": "higher",
+   "arm_mean": 0.85284,
+   "control_mean": 0.79072
+  },
+  "lap_ratio": {
+   "mean_diff": 0.0375,
+   "se": 0.01051,
+   "t": 3.57,
+   "wins": 28,
+   "ties": 0,
+   "n": 30,
+   "better": "higher",
+   "arm_mean": 1.09428,
+   "control_mean": 1.05678
+  },
+  "half_power_cyc_px1920": {
+   "mean_diff": 0.01184,
+   "se": 0.00587,
+   "t": 2.02,
+   "wins": 8,
+   "ties": 14,
+   "n": 22,
+   "better": "higher",
+   "arm_mean": 0.13305,
+   "control_mean": 0.12121
+  },
+  "psnr_openings": {
+   "mean_diff": 0.23978,
+   "se": 0.07341,
+   "t": 3.27,
+   "wins": 17,
+   "ties": 0,
+   "n": 25,
+   "better": "higher",
+   "arm_mean": 22.24161,
+   "control_mean": 22.00183
+  },
+  "psnr_objects": {
+   "mean_diff": 0.34443,
+   "se": 0.09224,
+   "t": 3.73,
+   "wins": 14,
+   "ties": 0,
+   "n": 17,
+   "better": "higher",
+   "arm_mean": 20.53032,
+   "control_mean": 20.18589
+  }
+ },
+ "unseen": {
+  "psnr": {
+   "mean_diff": 0.0214,
+   "se": 0.0091,
+   "t": 2.35,
+   "wins": 2,
+   "ties": 0,
+   "n": 2,
+   "better": "higher",
+   "arm_mean": 16.6241,
+   "control_mean": 16.6027
+  },
+  "psnr_cc": {
+   "mean_diff": 0.02245,
+   "se": 0.01045,
+   "t": 2.15,
+   "wins": 2,
+   "ties": 0,
+   "n": 2,
+   "better": "higher",
+   "arm_mean": 18.84535,
+   "control_mean": 18.8229
+  },
+  "psnr_cc_480": {
+   "mean_diff": 0.0247,
+   "se": 0.011,
+   "t": 2.25,
+   "wins": 2,
+   "ties": 0,
+   "n": 2,
+   "better": "higher",
+   "arm_mean": 18.88035,
+   "control_mean": 18.85565
+  },
+  "ssim": {
+   "mean_diff": -0.0006,
+   "se": 0.0002,
+   "t": -3.0,
+   "wins": 0,
+   "ties": 0,
+   "n": 2,
+   "better": "higher",
+   "arm_mean": 0.8432,
+   "control_mean": 0.8438
+  },
+  "lpips": {
+   "mean_diff": 0.00025,
+   "se": 5e-05,
+   "t": 5.0,
+   "wins": 0,
+   "ties": 0,
+   "n": 2,
+   "better": "lower",
+   "arm_mean": 0.33075,
+   "control_mean": 0.3305
+  },
+  "hf_ratio": {
+   "mean_diff": -0.0215,
+   "se": 0.0053,
+   "t": -4.06,
+   "wins": 0,
+   "ties": 0,
+   "n": 2,
+   "better": "higher",
+   "arm_mean": 1.9655,
+   "control_mean": 1.987
+  },
+  "lap_ratio": {
+   "mean_diff": 0.0063,
+   "se": 0.0686,
+   "t": 0.09,
+   "wins": 1,
+   "ties": 0,
+   "n": 2,
+   "better": "higher",
+   "arm_mean": 3.04225,
+   "control_mean": 3.03595
+  },
+  "psnr_openings": {
+   "mean_diff": -0.0151,
+   "se": NaN,
+   "t": null,
+   "wins": 0,
+   "ties": 0,
+   "n": 1,
+   "better": "higher",
+   "arm_mean": 16.6012,
+   "control_mean": 16.6163
+  },
+  "psnr_objects": {
+   "mean_diff": 0.0165,
+   "se": NaN,
+   "t": null,
+   "wins": 1,
+   "ties": 0,
+   "n": 1,
+   "better": "higher",
+   "arm_mean": 15.3058,
+   "control_mean": 15.2893
+  }
+ },
+ "n_unseen": 2,
+ "unseen_rows": [
+  821,
+  1097
+ ]
+}

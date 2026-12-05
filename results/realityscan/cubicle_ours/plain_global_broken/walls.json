@@ -1,0 +1,51 @@
+{
+ "model": "/Users/abyyworld/LiteReality-scans/cubicle_photos/our_colmap/global_txt/0",
+ "cameras": 185,
+ "points": 22799,
+ "points_shown": 15472,
+ "up_world": [
+  -0.03435,
+  -0.99925,
+  0.0179
+ ],
+ "yaw_deg": 0.5,
+ "extent_xyz": [
+  11.194,
+  13.852,
+  9.296
+ ],
+ "room_plan_aspect": 0.808,
+ "walls": {
+  "x_min": {
+   "pos": -0.201,
+   "count": 29,
+   "width_10_90": 0.401,
+   "secondary_peaks": [
+    -2.701,
+    -2.681,
+    -1.661,
+    -0.781,
+    -0.721
+   ]
+  },
+  "x_max": {
+   "pos": 4.779,
+   "count": 288,
+   "width_10_90": 0.19,
+   "secondary_peaks": []
+  },
+  "y_min": {
+   "pos": -0.865,
+   "count": 189,
+   "width_10_90": 0.275,
+   "secondary_peaks": []
+  },
+  "y_max": {
+   "pos": 6.595,
+   "count": 176,
+   "width_10_90": 0.31,
+   "secondary_peaks": []
+  }
+ },
+ "cameras_far_outside_cloud": 7
+}

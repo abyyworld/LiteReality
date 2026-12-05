@@ -1,0 +1,35 @@
+[
+ {
+  "image": "IMG_1795621000056.jpg",
+  "keypoints": 1696,
+  "alpha_at_kp": 0.762,
+  "alpha_6px_away_mean": 0.135,
+  "best_offset_px": [
+   0,
+   0
+  ],
+  "alpha_mean_image": 0.045
+ },
+ {
+  "image": "IMG_1795621098130.jpg",
+  "keypoints": 931,
+  "alpha_at_kp": 0.919,
+  "alpha_6px_away_mean": 0.063,
+  "best_offset_px": [
+   0,
+   0
+  ],
+  "alpha_mean_image": 0.028
+ },
+ {
+  "image": "IMG_1795634693711.jpg",
+  "keypoints": 273,
+  "alpha_at_kp": 0.925,
+  "alpha_6px_away_mean": 0.104,
+  "best_offset_px": [
+   0,
+   0
+  ],
+  "alpha_mean_image": 0.102
+ }
+]

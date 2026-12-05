@@ -1,0 +1,140 @@
+{
+ "door_front_splats_matched": 86388,
+ "wood_median_baked": [
+  0.681,
+  0.518,
+  0.26
+ ],
+ "sh_bake_shift_norm_median": 0.0221,
+ "backing_offset_mm_in_body_frame": 13.92,
+ "face_depth_mm_all_q10_50_90": [
+  -5.65,
+  7.29,
+  30.48
+ ],
+ "pink_purple": {
+  "splats": 1049,
+  "share_of_door_splats": 0.0121,
+  "opacity_weighted_share": 0.0117,
+  "same_hue_in_trained_dc": 0.8055,
+  "same_hue_in_photos_there": 0.0,
+  "photos_there_wood": 0.4795,
+  "departure_from_wood_baked_median": 0.419,
+  "departure_from_wood_dc_median": 0.404,
+  "sh_bake_share_of_departure_median": 0.033,
+  "median_rgb255": {
+   "baked": [
+    119.0,
+    113.0,
+    132.0
+   ],
+   "dc": [
+    123.0,
+    113.0,
+    130.0
+   ],
+   "photo": [
+    104.0,
+    100.0,
+    80.0
+   ]
+  },
+  "photos_seeing_q10_50_90": [
+   70.0,
+   94.0,
+   108.0
+  ],
+  "opacity_q10_50_90": [
+   0.012,
+   0.055,
+   0.314
+  ],
+  "aniso_q50_q90": [
+   3.08,
+   10.1
+  ],
+  "long_axis_cm_q50_q90": [
+   2.44,
+   5.85
+  ],
+  "in_a_patch_share": 0.0848,
+  "face_depth_mm_q10_50_90": [
+   -6.68,
+   17.05,
+   38.78
+  ],
+  "share_in_front_of_face_gt_2mm": 0.7264
+ },
+ "green": {
+  "splats": 665,
+  "share_of_door_splats": 0.0077,
+  "opacity_weighted_share": 0.005,
+  "same_hue_in_trained_dc": 0.6436,
+  "same_hue_in_photos_there": 0.0,
+  "photos_there_wood": 0.391,
+  "departure_from_wood_baked_median": 0.423,
+  "departure_from_wood_dc_median": 0.411,
+  "sh_bake_share_of_departure_median": 0.027,
+  "median_rgb255": {
+   "baked": [
+    96.0,
+    110.0,
+    89.0
+   ],
+   "dc": [
+    100.0,
+    110.0,
+    89.0
+   ],
+   "photo": [
+    103.0,
+    98.0,
+    84.0
+   ]
+  },
+  "photos_seeing_q10_50_90": [
+   74.0,
+   95.0,
+   107.0
+  ],
+  "opacity_q10_50_90": [
+   0.008,
+   0.039,
+   0.196
+  ],
+  "aniso_q50_q90": [
+   2.72,
+   7.87
+  ],
+  "long_axis_cm_q50_q90": [
+   2.44,
+   5.16
+  ],
+  "in_a_patch_share": 0.015,
+  "face_depth_mm_q10_50_90": [
+   -4.33,
+   15.83,
+   36.58
+  ],
+  "share_in_front_of_face_gt_2mm": 0.7985
+ },
+ "all_front": {
+  "share_in_front_of_face_gt_2mm": 0.6748,
+  "opacity_q10_50_90": [
+   0.004,
+   0.059,
+   0.357
+  ],
+  "photos_seeing_q10_50_90": [
+   71.0,
+   94.0,
+   108.0
+  ],
+  "aniso_q50_q90": [
+   2.4,
+   8.91
+  ],
+  "photos_wood_share": 0.8409,
+  "baked_wood_share": 0.7586
+ }
+}

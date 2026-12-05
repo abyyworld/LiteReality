@@ -1,0 +1,316 @@
+{
+ "arm": "ours",
+ "splats": 32173,
+ "box_lo": [
+  -1.374,
+  -1.924,
+  -0.046
+ ],
+ "box_hi": [
+  3.144,
+  0.837,
+  2.686
+ ],
+ "margin_m": 0.15,
+ "min_opacity": 0.05,
+ "huge_m": 0.452,
+ "carve_seconds": 0.2,
+ "rules": {
+  "a_box": {
+   "dropped": 247,
+   "dropped_pct": 0.77,
+   "spz_mb": 0.29,
+   "paired_vs_raw": {
+    "psnr": {
+     "mean_b_minus_a": -0.0276,
+     "median": -0.0095,
+     "ci95": [
+      -0.0475,
+      -0.0076
+     ],
+     "b_better": 5,
+     "of": 23
+    },
+    "psnr_cc": {
+     "mean_b_minus_a": 0.003,
+     "median": 0.0002,
+     "ci95": [
+      -0.0138,
+      0.0219
+     ],
+     "b_better": 13,
+     "of": 23
+    },
+    "psnr_cc_q": {
+     "mean_b_minus_a": 0.003,
+     "median": 0.0002,
+     "ci95": [
+      -0.0136,
+      0.0223
+     ],
+     "b_better": 13,
+     "of": 23
+    },
+    "ssim": {
+     "mean_b_minus_a": 0.0001,
+     "median": 0.0,
+     "ci95": [
+      -0.0004,
+      0.0006
+     ],
+     "b_better": 10,
+     "of": 23
+    },
+    "lpips": {
+     "mean_b_minus_a": -0.0014,
+     "median": -0.0001,
+     "ci95": [
+      -0.0028,
+      -0.0003
+     ],
+     "b_better": 15,
+     "of": 23
+    },
+    "coverage": {
+     "mean_b_minus_a": -0.0033,
+     "median": -0.0009,
+     "ci95": [
+      -0.0058,
+      -0.0015
+     ],
+     "b_better": 0,
+     "of": 23
+    },
+    "hf_ratio": {
+     "mean_b_minus_a": -0.0001,
+     "median": -0.0001,
+     "ci95": [
+      -0.0008,
+      0.0006
+     ],
+     "b_better": 4,
+     "of": 23
+    },
+    "lap_ratio": {
+     "mean_b_minus_a": -0.0009,
+     "median": -0.0002,
+     "ci95": [
+      -0.0021,
+      0.0001
+     ],
+     "b_better": 6,
+     "of": 23
+    }
+   },
+   "tour_pixels_changed": {
+    "corner_door": 0.0008,
+    "corner_window": 0.0058,
+    "corner_right_door": 0.0062,
+    "door": 0.0084,
+    "desk": 0.0002,
+    "window_wall": 0.004
+   },
+   "keeps_heldout": false
+  },
+  "b_faint_huge": {
+   "dropped": 0
+  },
+  "c_carve_sfm": {
+   "dropped": 923,
+   "dropped_pct": 2.87,
+   "spz_mb": 0.29,
+   "paired_vs_raw": {
+    "psnr": {
+     "mean_b_minus_a": 0.054,
+     "median": 0.0281,
+     "ci95": [
+      -0.0487,
+      0.1721
+     ],
+     "b_better": 15,
+     "of": 23
+    },
+    "psnr_cc": {
+     "mean_b_minus_a": 0.0175,
+     "median": 0.038,
+     "ci95": [
+      -0.0409,
+      0.0812
+     ],
+     "b_better": 17,
+     "of": 23
+    },
+    "psnr_cc_q": {
+     "mean_b_minus_a": 0.017,
+     "median": 0.0368,
+     "ci95": [
+      -0.0446,
+      0.0849
+     ],
+     "b_better": 17,
+     "of": 23
+    },
+    "ssim": {
+     "mean_b_minus_a": 0.0012,
+     "median": -0.0005,
+     "ci95": [
+      -0.0039,
+      0.007
+     ],
+     "b_better": 9,
+     "of": 23
+    },
+    "lpips": {
+     "mean_b_minus_a": -0.0034,
+     "median": -0.0018,
+     "ci95": [
+      -0.0082,
+      0.0006
+     ],
+     "b_better": 14,
+     "of": 23
+    },
+    "coverage": {
+     "mean_b_minus_a": -0.0088,
+     "median": -0.0059,
+     "ci95": [
+      -0.0124,
+      -0.0058
+     ],
+     "b_better": 0,
+     "of": 23
+    },
+    "hf_ratio": {
+     "mean_b_minus_a": -0.0013,
+     "median": 0.0004,
+     "ci95": [
+      -0.0044,
+      0.0009
+     ],
+     "b_better": 14,
+     "of": 23
+    },
+    "lap_ratio": {
+     "mean_b_minus_a": -0.0002,
+     "median": 0.0002,
+     "ci95": [
+      -0.0015,
+      0.0012
+     ],
+     "b_better": 13,
+     "of": 23
+    }
+   },
+   "tour_pixels_changed": {
+    "corner_door": 0.0568,
+    "corner_window": 0.068,
+    "corner_right_door": 0.0834,
+    "door": 0.0072,
+    "desk": 0.1957,
+    "window_wall": 0.0814
+   },
+   "keeps_heldout": true
+  },
+  "abc": {
+   "dropped": 1169,
+   "dropped_pct": 3.63,
+   "spz_mb": 0.28,
+   "paired_vs_raw": {
+    "psnr": {
+     "mean_b_minus_a": 0.0252,
+     "median": 0.0078,
+     "ci95": [
+      -0.0763,
+      0.1394
+     ],
+     "b_better": 13,
+     "of": 23
+    },
+    "psnr_cc": {
+     "mean_b_minus_a": 0.0191,
+     "median": 0.0374,
+     "ci95": [
+      -0.0428,
+      0.0846
+     ],
+     "b_better": 16,
+     "of": 23
+    },
+    "psnr_cc_q": {
+     "mean_b_minus_a": 0.0186,
+     "median": 0.0388,
+     "ci95": [
+      -0.0459,
+      0.0895
+     ],
+     "b_better": 16,
+     "of": 23
+    },
+    "ssim": {
+     "mean_b_minus_a": 0.0013,
+     "median": -0.0005,
+     "ci95": [
+      -0.0038,
+      0.0071
+     ],
+     "b_better": 10,
+     "of": 23
+    },
+    "lpips": {
+     "mean_b_minus_a": -0.0048,
+     "median": -0.0025,
+     "ci95": [
+      -0.0096,
+      -0.0007
+     ],
+     "b_better": 15,
+     "of": 23
+    },
+    "coverage": {
+     "mean_b_minus_a": -0.0122,
+     "median": -0.0101,
+     "ci95": [
+      -0.0158,
+      -0.0091
+     ],
+     "b_better": 0,
+     "of": 23
+    },
+    "hf_ratio": {
+     "mean_b_minus_a": -0.0013,
+     "median": 0.0002,
+     "ci95": [
+      -0.004,
+      0.0005
+     ],
+     "b_better": 12,
+     "of": 23
+    },
+    "lap_ratio": {
+     "mean_b_minus_a": -0.001,
+     "median": 0.0,
+     "ci95": [
+      -0.0025,
+      0.0005
+     ],
+     "b_better": 10,
+     "of": 23
+    }
+   },
+   "tour_pixels_changed": {
+    "corner_door": 0.0579,
+    "corner_window": 0.074,
+    "corner_right_door": 0.0897,
+    "door": 0.0156,
+    "desk": 0.1955,
+    "window_wall": 0.0862
+   },
+   "keeps_heldout": true
+  }
+ },
+ "passing_rules": [
+  "c_carve_sfm"
+ ],
+ "clean_spz": "/Users/abyyworld/LiteReality/run/cubicle/_standin_ours/clean.spz.bin",
+ "clean_splats": 31250
+}

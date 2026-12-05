@@ -1,0 +1,340 @@
+{
+ "tour_coverage": {
+  "corner_door": {
+   "mean": 0.9935,
+   "frac_lt_0.95": 0.0137,
+   "frac_lt_0.5": 0.0
+  },
+  "corner_window": {
+   "mean": 0.9334,
+   "frac_lt_0.95": 0.1844,
+   "frac_lt_0.5": 0.0429
+  },
+  "corner_right_door": {
+   "mean": 0.9674,
+   "frac_lt_0.95": 0.1046,
+   "frac_lt_0.5": 0.0132
+  },
+  "door": {
+   "mean": 0.9251,
+   "frac_lt_0.95": 0.1955,
+   "frac_lt_0.5": 0.0555
+  },
+  "desk": {
+   "mean": 0.9945,
+   "frac_lt_0.95": 0.0125,
+   "frac_lt_0.5": 0.0
+  },
+  "window_wall": {
+   "mean": 0.9919,
+   "frac_lt_0.95": 0.0107,
+   "frac_lt_0.5": 0.0
+  }
+ },
+ "tour_vs_earlier_render_mean_abs_diff_0_255": {
+  "corner_door": 1.0,
+  "corner_window": 0.89,
+  "corner_right_door": 0.9,
+  "door": 0.91,
+  "desk": 0.94,
+  "window_wall": 0.92
+ },
+ "tour_pixels_reddened": {
+  "corner_door": {
+   "max_over_mid_gt_20": 0.1419,
+   "max_over_mid_gt_8": 0.4494
+  },
+  "corner_window": {
+   "max_over_mid_gt_20": 0.0756,
+   "max_over_mid_gt_8": 0.2859
+  },
+  "corner_right_door": {
+   "max_over_mid_gt_20": 0.054,
+   "max_over_mid_gt_8": 0.2224
+  },
+  "door": {
+   "max_over_mid_gt_20": 0.1033,
+   "max_over_mid_gt_8": 0.3166
+  },
+  "desk": {
+   "max_over_mid_gt_20": 0.1481,
+   "max_over_mid_gt_8": 0.4164
+  },
+  "window_wall": {
+   "max_over_mid_gt_20": 0.1225,
+   "max_over_mid_gt_8": 0.3457
+  }
+ },
+ "heldout_sheet": [
+  "IMG_1795621121824.jpg",
+  "IMG_1795621055272.jpg",
+  "IMG_1795621021461.jpg",
+  "IMG_1795634675269.jpg",
+  "IMG_1795621087176.jpg",
+  "IMG_1795634699565.jpg"
+ ],
+ "heldout_coverage": {
+  "IMG_1795620992421.jpg": {
+   "mean": 0.9871,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621008640.jpg": {
+   "mean": 0.9911,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621015027.jpg": {
+   "mean": 0.9942,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621021461.jpg": {
+   "mean": 0.9936,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621027914.jpg": {
+   "mean": 0.9892,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621048076.jpg": {
+   "mean": 0.9907,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621055272.jpg": {
+   "mean": 0.9841,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621061713.jpg": {
+   "mean": 0.9856,
+   "frac_lt_0.5": 0.0001
+  },
+  "IMG_1795621068130.jpg": {
+   "mean": 0.989,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621077701.jpg": {
+   "mean": 0.9949,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621087176.jpg": {
+   "mean": 0.9526,
+   "frac_lt_0.5": 0.0292
+  },
+  "IMG_1795621095180.jpg": {
+   "mean": 0.9919,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621121824.jpg": {
+   "mean": 0.9933,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621125322.jpg": {
+   "mean": 0.9909,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621137836.jpg": {
+   "mean": 0.9975,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621169336.jpg": {
+   "mean": 0.9907,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621182242.jpg": {
+   "mean": 0.9937,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621243743.jpg": {
+   "mean": 0.9948,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795621254051.jpg": {
+   "mean": 0.9718,
+   "frac_lt_0.5": 0.0009
+  },
+  "IMG_1795634675269.jpg": {
+   "mean": 0.9736,
+   "frac_lt_0.5": 0.0094
+  },
+  "IMG_1795634682482.jpg": {
+   "mean": 0.9169,
+   "frac_lt_0.5": 0.0667
+  },
+  "IMG_1795634689136.jpg": {
+   "mean": 0.9925,
+   "frac_lt_0.5": 0.0
+  },
+  "IMG_1795634699565.jpg": {
+   "mean": 0.985,
+   "frac_lt_0.5": 0.0
+  }
+ },
+ "crops": [
+  {
+   "file": "artifacts/needles_1_corner_window.jpg",
+   "type": "needles",
+   "camera": "corner_window",
+   "box_xyxy": [
+    700,
+    820,
+    1060,
+    1080
+   ],
+   "what": "dark hair-like needles on the carpet by the door"
+  },
+  {
+   "file": "artifacts/needles_2_window_wall.jpg",
+   "type": "needles",
+   "camera": "window_wall",
+   "box_xyxy": [
+    760,
+    60,
+    1340,
+    340
+   ],
+   "what": "light scratches across the dark blinds"
+  },
+  {
+   "file": "artifacts/needles_3_corner_window.jpg",
+   "type": "needles",
+   "camera": "corner_window",
+   "box_xyxy": [
+    680,
+    90,
+    1040,
+    260
+   ],
+   "what": "dark spikes off the door-closer and frame head"
+  },
+  {
+   "file": "artifacts/needles_4_window_wall.jpg",
+   "type": "needles",
+   "camera": "window_wall",
+   "box_xyxy": [
+    560,
+    780,
+    1000,
+    1040
+   ],
+   "what": "green / purple fibres in the clothes pile"
+  },
+  {
+   "file": "artifacts/blotches_1_corner_window.jpg",
+   "type": "blotches",
+   "camera": "corner_window",
+   "box_xyxy": [
+    1000,
+    0,
+    1440,
+    720
+   ],
+   "what": "grey-brown smear on the white wall right of the door"
+  },
+  {
+   "file": "artifacts/blotches_2_door.jpg",
+   "type": "blotches",
+   "camera": "door",
+   "box_xyxy": [
+    1180,
+    520,
+    1440,
+    820
+   ],
+   "what": "dark grey spot on the white wall"
+  },
+  {
+   "file": "artifacts/holes_1_door.jpg",
+   "type": "holes",
+   "camera": "door",
+   "box_xyxy": [
+    240,
+    840,
+    900,
+    1080
+   ],
+   "what": "carpet in front of the door is see-through: reads light grey (it is dark navy)"
+  },
+  {
+   "file": "artifacts/holes_2_door.jpg",
+   "type": "holes",
+   "camera": "door",
+   "box_xyxy": [
+    1020,
+    120,
+    1440,
+    900
+   ],
+   "what": "wall right of the door see-through (the light background hides it)"
+  },
+  {
+   "file": "artifacts/holes_3_corner_window.jpg",
+   "type": "holes",
+   "camera": "corner_window",
+   "box_xyxy": [
+    480,
+    780,
+    1060,
+    1080
+   ],
+   "what": "carpet by the door see-through, under the needles"
+  },
+  {
+   "file": "artifacts/holes_4_corner_right_door.jpg",
+   "type": "holes",
+   "camera": "corner_right_door",
+   "box_xyxy": [
+    960,
+    800,
+    1400,
+    1080
+   ],
+   "what": "carpet by the door see-through, mottled"
+  },
+  {
+   "file": "artifacts/floaters_1_corner_door.jpg",
+   "type": "floaters",
+   "camera": "corner_door",
+   "box_xyxy": [
+    470,
+    590,
+    900,
+    1010
+   ],
+   "what": "ghost chair: the desk shows through a half-transparent chair"
+  },
+  {
+   "file": "artifacts/floaters_2_corner_right_door.jpg",
+   "type": "floaters",
+   "camera": "corner_right_door",
+   "box_xyxy": [
+    250,
+    640,
+    960,
+    1080
+   ],
+   "what": "ghost chairs and bag smeared over the floor"
+  },
+  {
+   "file": "artifacts/floaters_3_door.jpg",
+   "type": "floaters",
+   "camera": "door",
+   "box_xyxy": [
+    0,
+    900,
+    260,
+    1080
+   ],
+   "what": "blue blob near the camera (a chair seat seen from 0.3 m)"
+  },
+  {
+   "file": "artifacts/floaters_4_corner_window.jpg",
+   "type": "floaters",
+   "camera": "corner_window",
+   "box_xyxy": [
+    0,
+    680,
+    560,
+    1080
+   ],
+   "what": "dark mass with needles in front of the desk"
+  }
+ ]
+}

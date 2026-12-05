@@ -1,0 +1,119 @@
+{
+ "arm": "q_pose_opt_sh3",
+ "control": "difix_C",
+ "eval_set": "sharp",
+ "n_arm": 29,
+ "n_control": 29,
+ "all": {
+  "psnr": {
+   "mean_diff": -0.07538,
+   "se": 0.08361,
+   "t": -0.9,
+   "wins": 14,
+   "ties": 0,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 19.83747,
+   "control_mean": 19.91284
+  },
+  "psnr_cc": {
+   "mean_diff": -0.1466,
+   "se": 0.10403,
+   "t": -1.41,
+   "wins": 11,
+   "ties": 0,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 21.97978,
+   "control_mean": 22.12638
+  },
+  "psnr_cc_480": {
+   "mean_diff": -0.11772,
+   "se": 0.10754,
+   "t": -1.09,
+   "wins": 12,
+   "ties": 0,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 22.39038,
+   "control_mean": 22.5081
+  },
+  "ssim": {
+   "mean_diff": -0.00943,
+   "se": 0.00236,
+   "t": -3.99,
+   "wins": 5,
+   "ties": 0,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 0.79357,
+   "control_mean": 0.80299
+  },
+  "lpips": {
+   "mean_diff": -0.02194,
+   "se": 0.0026,
+   "t": -8.43,
+   "wins": 28,
+   "ties": 0,
+   "n": 29,
+   "better": "lower",
+   "arm_mean": 0.28343,
+   "control_mean": 0.30538
+  },
+  "hf_ratio": {
+   "mean_diff": 0.08451,
+   "se": 0.01647,
+   "t": 5.13,
+   "wins": 26,
+   "ties": 0,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 0.26823,
+   "control_mean": 0.18371
+  },
+  "lap_ratio": {
+   "mean_diff": 0.07618,
+   "se": 0.01149,
+   "t": 6.63,
+   "wins": 28,
+   "ties": 0,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 0.35736,
+   "control_mean": 0.28118
+  },
+  "half_power_cyc_px1920": {
+   "mean_diff": 0.0334,
+   "se": 0.00702,
+   "t": 4.76,
+   "wins": 23,
+   "ties": 4,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 0.09357,
+   "control_mean": 0.06017
+  },
+  "psnr_openings": {
+   "mean_diff": -0.07292,
+   "se": 0.17595,
+   "t": -0.41,
+   "wins": 10,
+   "ties": 0,
+   "n": 26,
+   "better": "higher",
+   "arm_mean": 20.92182,
+   "control_mean": 20.99473
+  },
+  "psnr_objects": {
+   "mean_diff": -0.2956,
+   "se": 0.23077,
+   "t": -1.28,
+   "wins": 6,
+   "ties": 0,
+   "n": 15,
+   "better": "higher",
+   "arm_mean": 20.40524,
+   "control_mean": 20.70084
+  }
+ }
+}

@@ -1,0 +1,221 @@
+{
+ "arm": "smoketest_mm50",
+ "model": "/Users/abyyworld/LiteReality-scans/cubicle_photos/our_colmap/incremental_mm50/0",
+ "what": "cubicle training set (scripts/cubicle/build_trainset.py)",
+ "scan": null,
+ "photos": {
+  "registered": 182,
+  "excluded": {},
+  "common_with_other_arm": null,
+  "used": 182,
+  "train": 159,
+  "held_out": 23,
+  "held_out_names": [
+   "IMG_1795620992421.jpg",
+   "IMG_1795621008640.jpg",
+   "IMG_1795621015027.jpg",
+   "IMG_1795621021461.jpg",
+   "IMG_1795621027914.jpg",
+   "IMG_1795621048076.jpg",
+   "IMG_1795621055272.jpg",
+   "IMG_1795621061713.jpg",
+   "IMG_1795621068130.jpg",
+   "IMG_1795621077701.jpg",
+   "IMG_1795621087176.jpg",
+   "IMG_1795621096548.jpg",
+   "IMG_1795621121844.jpg",
+   "IMG_1795621125907.jpg",
+   "IMG_1795621138134.jpg",
+   "IMG_1795621172124.jpg",
+   "IMG_1795621182544.jpg",
+   "IMG_1795621248446.jpg",
+   "IMG_1795634658273.jpg",
+   "IMG_1795634676874.jpg",
+   "IMG_1795634684115.jpg",
+   "IMG_1795634691595.jpg",
+   "IMG_1795634701306.jpg"
+  ],
+  "test_every": 8
+ },
+ "gravity": {
+  "rule": "robust mean (3 deg inlier loop) of R_wc g_cam over level shots |g_z|<0.35",
+  "down_model": [
+   -0.012019,
+   0.983714,
+   0.179336
+  ],
+  "level_shots": 99,
+  "level_shot_inliers_3deg": 68,
+  "agree_level": {
+   "n": 99,
+   "median_deg": 1.72,
+   "p90_deg": 11.62,
+   "max_deg": 39.66,
+   "n_over_5deg": 22
+  },
+  "agree_steep": {
+   "n": 83,
+   "median_deg": 9.68,
+   "p90_deg": 42.8,
+   "max_deg": 72.81,
+   "n_over_5deg": 64
+  },
+  "agree_all": {
+   "n": 182,
+   "median_deg": 4.52,
+   "p90_deg": 33.34,
+   "max_deg": 72.81,
+   "n_over_5deg": 86
+  },
+  "all_photo_mean_vs_level_mean_deg": 0.02
+ },
+ "yaw_deg": 88.25,
+ "metric": {
+  "scale_m_per_unit": 0.275193,
+  "s_desk": 0.272095,
+  "s_door": 0.27829,
+  "desk_vs_door_spread_pct": -2.25,
+  "desk_top_units": 2.7013,
+  "desk_top_rule": "5th percentile of the heights above the floor plane of points on objects lying on the desks (keyboards, cables, monitor feet; the white desk top itself has no features)",
+  "desk_assumed_m": 0.735,
+  "desk_m_at_final_scale": 0.7434,
+  "door_leaf_top_units": 7.3952,
+  "door_rule": "median height of the leaf's top edge (under the frame head) above the floor plane near the door, + 8 mm undercut",
+  "door_leaf_assumed_m": 2.05,
+  "door_leaf_m_at_final_scale": 2.0271,
+  "n_points": {
+   "floor": 8753,
+   "desk": 2702,
+   "leaf_top": 64,
+   "door_floor": 739
+  },
+  "floor_plane_tilt_vs_gravity_deg": 0.78,
+  "camera_height_m": {
+   "p5": 0.672,
+   "median": 1.367,
+   "p95": 1.754
+  },
+  "ceiling_m_p99_of_points": 2.707
+ },
+ "boxes": {
+  "floor": [
+   -6.858835089436136,
+   7.965560228922724,
+   -2.9693553456440864,
+   3.246215600620628,
+   -4.861537933780307,
+   -4.550048497631787
+  ],
+  "desk": [
+   -6.821091944362889,
+   7.985083889229021,
+   -5.922678548104283,
+   -2.268779644955229,
+   -2.244431305368657,
+   -1.6893076194982386
+  ],
+  "leaf_top": [
+   -4.302366323165644,
+   -1.0463812975164395,
+   2.673562706311313,
+   3.2882046681480994,
+   2.7274413120403205,
+   2.8237483098141536
+  ],
+  "door_floor": [
+   -4.2955523054600455,
+   -1.0330120333060984,
+   1.4831370028767215,
+   2.984918170279828,
+   -4.85969858907036,
+   -4.461910992905533
+  ]
+ },
+ "boxes_mapped_from": {
+  "ref_arm": "ours",
+  "common": 182,
+  "inliers": 153,
+  "scale_this_per_ref": 0.9853842294989451,
+  "yaw_deg": 0.411,
+  "tilt_deg": 0.071,
+  "median_residual_this_units": 0.010549334647813517
+ },
+ "transform": {
+  "world_metric = scale * (R @ x_model - origin)": true,
+  "R": [
+   [
+    -0.09622016,
+    -0.17965433,
+    0.97901277
+   ],
+   [
+    -0.99528751,
+    0.00548894,
+    -0.09681244
+   ],
+   [
+    0.01201904,
+    -0.98371449,
+    -0.17933585
+   ]
+  ],
+  "origin_model": [
+   -0.725123,
+   0.011433,
+   -4.686018
+  ],
+  "scale": 0.27519260357553754
+ },
+ "images": {
+  "size": [
+   1080,
+   1440
+  ],
+  "camera": "PINHOLE",
+  "cameras": 1,
+  "K": [
+   1004.948,
+   1004.948,
+   540.0,
+   720.0
+  ],
+  "zoom_vs_model_focal": 1.00505,
+  "f_range": [
+   1004.948,
+   1004.948
+  ],
+  "zoom_range": [
+   1.00505,
+   1.00505
+  ],
+  "source": "jpg_full 3024x4032, remap (cubic) at full res, INTER_AREA to 1080x1440",
+  "jpeg_quality": 95,
+  "model_camera": {
+   "model": "SIMPLE_RADIAL",
+   "params": [
+    1333.19437,
+    720.0,
+    960.0,
+    0.00687
+   ],
+   "width": 1440
+  }
+ },
+ "seeds": {
+  "points": 32068,
+  "of": 41959,
+  "dropped": {
+   "train_obs": 2574,
+   "err": 7317,
+   "dist": 0,
+   "behind": 0
+  },
+  "rule": ">= 2 training-photo observations, mean reproj <= 2.0 px, <= 15.0 m from the camera centroid; colour = mean over training photos only",
+  "observations": 130908
+ },
+ "options": {},
+ "dense_depth": "skipped for every arm: MoGe-2 needs a Modal GPU and the workspace is paused (and the weights are not on this Mac)",
+ "tar_mb": 64.85,
+ "readback_max_centre_diff_m": 4.484193407779567e-13,
+ "seconds": 39.5
+}

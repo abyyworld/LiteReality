@@ -1,0 +1,64 @@
+{
+ "code": "src/litereality_agent/pipeline/splatroom/split.py: clear_doorways (lines ~788-810) then fill_doorways (~927-992), geometry from _doorway (~751-785)",
+ "door_leaf_half_width_m": 0.483,
+ "space": {
+  "wide_m": 2.231,
+  "deep_m": 1.265,
+  "high_m": 2.455,
+  "starts_behind_leaf_m": 0.05
+ },
+ "fill_splats": 10776,
+ "fill_scale_m": [
+  0.0321,
+  0.0321,
+  0.0041
+ ],
+ "fill_opacity": 0.9490000009536743,
+ "fill_has_sh": false,
+ "distinct_colours_rgb255": [
+  [
+   [
+    74,
+    76,
+    74
+   ],
+   1769
+  ],
+  [
+   [
+    108,
+    108,
+    100
+   ],
+   3416
+  ],
+  [
+   [
+    117,
+    117,
+    110
+   ],
+   1754
+  ],
+  [
+   [
+    136,
+    136,
+    128
+   ],
+   3837
+  ]
+ ],
+ "behind_range_m": [
+  0.07,
+  1.316
+ ],
+ "along_range_m": [
+  -1.116,
+  1.116
+ ],
+ "door_clear_removed": 6952,
+ "door_fill_count_in_bundle": 10776,
+ "photos_with_space_centre_in_frame": 104,
+ "photos_whose_depth_reaches_it": 0
+}

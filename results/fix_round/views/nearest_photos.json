@@ -1,0 +1,82 @@
+{
+ "2": [
+  {
+   "photo": "frame_00626",
+   "dist_m": 0.67,
+   "angle_deg": 18.8,
+   "trained": true
+  },
+  {
+   "photo": "frame_00627",
+   "dist_m": 0.67,
+   "angle_deg": 18.8,
+   "trained": true
+  },
+  {
+   "photo": "frame_00628",
+   "dist_m": 0.69,
+   "angle_deg": 18.9,
+   "trained": true
+  }
+ ],
+ "3": [
+  {
+   "photo": "frame_00263",
+   "dist_m": 0.59,
+   "angle_deg": 3.7,
+   "trained": true
+  },
+  {
+   "photo": "frame_00264",
+   "dist_m": 0.6,
+   "angle_deg": 4.0,
+   "trained": false
+  },
+  {
+   "photo": "frame_00265",
+   "dist_m": 0.61,
+   "angle_deg": 4.5,
+   "trained": true
+  }
+ ],
+ "4": [
+  {
+   "photo": "frame_00180",
+   "dist_m": 0.86,
+   "angle_deg": 9.1,
+   "trained": true
+  },
+  {
+   "photo": "frame_00179",
+   "dist_m": 0.86,
+   "angle_deg": 9.1,
+   "trained": true
+  },
+  {
+   "photo": "frame_00178",
+   "dist_m": 0.86,
+   "angle_deg": 9.3,
+   "trained": true
+  }
+ ],
+ "5": [
+  {
+   "photo": "frame_00600",
+   "dist_m": 0.56,
+   "angle_deg": 0.6,
+   "trained": false
+  },
+  {
+   "photo": "frame_00082",
+   "dist_m": 0.31,
+   "angle_deg": 9.3,
+   "trained": true
+  },
+  {
+   "photo": "frame_00601",
+   "dist_m": 0.56,
+   "angle_deg": 2.1,
+   "trained": true
+  }
+ ]
+}

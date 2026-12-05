@@ -1,0 +1,54 @@
+{
+ "a": {
+  "name": "ours",
+  "model": "~/LiteReality-scans/cubicle_photos/trainset/ours/metric_txt",
+  "registered": 184,
+  "points": 42660,
+  "observations": 211328,
+  "reproj_mean_px": 1.596,
+  "reproj_rms_px": 1.831,
+  "reproj_at": "1440-px-wide photos",
+  "cameras": 1,
+  "focal_px_at_4032": 2807.3,
+  "focal_spread_px": 0.0
+ },
+ "b": {
+  "name": "mm50check",
+  "model": "~/LiteReality-scans/cubicle_photos/trainset/smoketest_mm50/metric_txt",
+  "registered": 182,
+  "points": 41959,
+  "observations": 209652,
+  "reproj_mean_px": 1.597,
+  "reproj_rms_px": 1.832,
+  "reproj_at": "1440-px-wide photos",
+  "cameras": 1,
+  "focal_px_at_4032": 2799.7,
+  "focal_spread_px": 0.0
+ },
+ "only_a": [
+  "IMG_1795621095180.jpg",
+  "IMG_1795634659015.jpg"
+ ],
+ "only_b": [],
+ "common": 182,
+ "sim3_inliers": 150,
+ "sim3_scale_b_to_a": 0.998146,
+ "room_diag_a_units": 5.1213,
+ "centre_err_a_units": {
+  "median": 0.0031,
+  "p90": 0.0123,
+  "max": 1.6844
+ },
+ "centre_err_pct_of_room": {
+  "median": 0.0607,
+  "p90": 0.2409,
+  "max": 32.8911
+ },
+ "rotation_err_deg": {
+  "median": 0.1838,
+  "p90": 0.4941,
+  "max": 85.7663
+ },
+ "within_3deg": 180,
+ "focal_diff_pct_b_vs_a": -0.271
+}

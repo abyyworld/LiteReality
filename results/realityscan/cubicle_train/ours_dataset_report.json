@@ -1,0 +1,169 @@
+{
+ "arm": "ours",
+ "model": "/Users/abyyworld/LiteReality-scans/cubicle_photos/our_colmap/sparse/0",
+ "what": "cubicle training set (scripts/cubicle/build_trainset.py)",
+ "scan": null,
+ "photos": {
+  "registered": 184,
+  "excluded": {},
+  "common_with_other_arm": null,
+  "used": 184,
+  "train": 161,
+  "held_out": 23,
+  "held_out_names": [
+   "IMG_1795620992421.jpg",
+   "IMG_1795621008640.jpg",
+   "IMG_1795621015027.jpg",
+   "IMG_1795621021461.jpg",
+   "IMG_1795621027914.jpg",
+   "IMG_1795621048076.jpg",
+   "IMG_1795621055272.jpg",
+   "IMG_1795621061713.jpg",
+   "IMG_1795621068130.jpg",
+   "IMG_1795621077701.jpg",
+   "IMG_1795621087176.jpg",
+   "IMG_1795621095180.jpg",
+   "IMG_1795621121824.jpg",
+   "IMG_1795621125322.jpg",
+   "IMG_1795621137836.jpg",
+   "IMG_1795621169336.jpg",
+   "IMG_1795621182242.jpg",
+   "IMG_1795621243743.jpg",
+   "IMG_1795621254051.jpg",
+   "IMG_1795634675269.jpg",
+   "IMG_1795634682482.jpg",
+   "IMG_1795634689136.jpg",
+   "IMG_1795634699565.jpg"
+  ],
+  "test_every": 8
+ },
+ "gravity": {
+  "rule": "robust mean (3 deg inlier loop) of R_wc g_cam over level shots |g_z|<0.35",
+  "down_model": [
+   0.004725,
+   0.995395,
+   0.095737
+  ],
+  "level_shots": 99,
+  "level_shot_inliers_3deg": 70,
+  "agree_level": {
+   "n": 99,
+   "median_deg": 1.76,
+   "p90_deg": 11.36,
+   "max_deg": 38.72,
+   "n_over_5deg": 22
+  },
+  "agree_steep": {
+   "n": 85,
+   "median_deg": 9.68,
+   "p90_deg": 42.7,
+   "max_deg": 73.02,
+   "n_over_5deg": 66
+  },
+  "agree_all": {
+   "n": 184,
+   "median_deg": 4.6,
+   "p90_deg": 33.18,
+   "max_deg": 73.02,
+   "n_over_5deg": 88
+  },
+  "all_photo_mean_vs_level_mean_deg": 0.084
+ },
+ "yaw_deg": 84.75,
+ "metric": {
+  "scale_m_per_unit": 0.270694,
+  "s_desk": 0.268446,
+  "s_door": 0.272942,
+  "desk_vs_door_spread_pct": -1.66,
+  "desk_top_units": 2.738,
+  "desk_top_rule": "5th percentile of the heights above the floor plane of points on objects lying on the desks (keyboards, cables, monitor feet; the white desk top itself has no features)",
+  "desk_assumed_m": 0.735,
+  "desk_m_at_final_scale": 0.7412,
+  "door_leaf_top_units": 7.5401,
+  "door_rule": "median height of the leaf's top edge (under the frame head) above the floor plane near the door, + 8 mm undercut",
+  "door_leaf_assumed_m": 2.05,
+  "door_leaf_m_at_final_scale": 2.033,
+  "n_points": {
+   "floor": 8642,
+   "desk": 2583,
+   "leaf_top": 64,
+   "door_floor": 721
+  },
+  "floor_plane_tilt_vs_gravity_deg": 0.665,
+  "camera_height_m": {
+   "p5": 0.675,
+   "median": 1.369,
+   "p95": 1.755
+  },
+  "ceiling_m_p99_of_points": 2.702
+ },
+ "transform": {
+  "world_metric = scale * (R @ x_model - origin)": true,
+  "R": [
+   [
+    -0.04252923,
+    -0.09545186,
+    0.99452512
+   ],
+   [
+    -0.99908405,
+    0.00877079,
+    -0.04188238
+   ],
+   [
+    -0.00472502,
+    -0.99539541,
+    -0.09573745
+   ]
+  ],
+  "origin_model": [
+   -0.736081,
+   0.016714,
+   -4.739615
+  ],
+  "scale": 0.27069437534052093
+ },
+ "images": {
+  "size": [
+   1080,
+   1440
+  ],
+  "camera": "PINHOLE (shared)",
+  "K": [
+   1009.14,
+   1009.14,
+   540.0,
+   720.0
+  ],
+  "zoom_vs_model_focal": 1.00652,
+  "source": "jpg_full 3024x4032, remap (cubic) at full res, INTER_AREA to 1080x1440",
+  "jpeg_quality": 95,
+  "model_camera": {
+   "model": "SIMPLE_RADIAL",
+   "params": [
+    1336.80396,
+    720.0,
+    960.0,
+    0.00878
+   ],
+   "width": 1440
+  }
+ },
+ "seeds": {
+  "points": 32173,
+  "of": 42660,
+  "dropped": {
+   "train_obs": 3008,
+   "err": 7479,
+   "dist": 0,
+   "behind": 0
+  },
+  "rule": ">= 2 training-photo observations, mean reproj <= 2.0 px, <= 15.0 m from the camera centroid; colour = mean over training photos only",
+  "observations": 129633
+ },
+ "options": {},
+ "dense_depth": "skipped for every arm: MoGe-2 needs a Modal GPU and the workspace is paused (and the weights are not on this Mac)",
+ "tar_mb": 65.38,
+ "readback_max_centre_diff_m": 7.613374608489303e-13,
+ "seconds": 25.6
+}

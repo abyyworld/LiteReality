@@ -1,0 +1,32 @@
+{
+ "what": "phone-app mesh (aligned, eval_rooms.py phone-align) drawn from ours' 23 held-out cameras at 540x720: share of each view it covers",
+ "mean_coverage": 0.642,
+ "median_coverage": 0.854,
+ "views_over_50pct": 14,
+ "views_under_5pct": 4,
+ "per_view": {
+  "IMG_1795620992421.jpg": 0.466,
+  "IMG_1795621008640.jpg": 0.44,
+  "IMG_1795621015027.jpg": 0.997,
+  "IMG_1795621021461.jpg": 0.967,
+  "IMG_1795621027914.jpg": 0.537,
+  "IMG_1795621048076.jpg": 0.377,
+  "IMG_1795621055272.jpg": 0.881,
+  "IMG_1795621061713.jpg": 0.219,
+  "IMG_1795621068130.jpg": 0.0,
+  "IMG_1795621077701.jpg": 1.0,
+  "IMG_1795621087176.jpg": 0.013,
+  "IMG_1795621095180.jpg": 1.0,
+  "IMG_1795621121824.jpg": 0.897,
+  "IMG_1795621125322.jpg": 0.785,
+  "IMG_1795621137836.jpg": 0.997,
+  "IMG_1795621169336.jpg": 0.854,
+  "IMG_1795621182242.jpg": 0.476,
+  "IMG_1795621243743.jpg": 1.0,
+  "IMG_1795621254051.jpg": 0.894,
+  "IMG_1795634675269.jpg": 0.0,
+  "IMG_1795634682482.jpg": 0.0,
+  "IMG_1795634689136.jpg": 0.973,
+  "IMG_1795634699565.jpg": 1.0
+ }
+}

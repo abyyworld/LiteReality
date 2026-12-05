@@ -1,0 +1,110 @@
+{
+ "arm": "q_pose_opt",
+ "control": "difix_C",
+ "eval_set": "sharp",
+ "n_arm": 29,
+ "n_control": 29,
+ "n_paired": 29,
+ "all": {
+  "psnr": {
+   "mean_diff": -0.20766,
+   "se": 0.0825,
+   "t": -2.52,
+   "wins": 10,
+   "ties": 0,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 19.70519
+  },
+  "psnr_cc": {
+   "mean_diff": -0.27046,
+   "se": 0.09871,
+   "t": -2.74,
+   "wins": 9,
+   "ties": 0,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 21.85592
+  },
+  "ssim": {
+   "mean_diff": -0.00996,
+   "se": 0.00233,
+   "t": -4.27,
+   "wins": 4,
+   "ties": 0,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 0.79303
+  },
+  "lpips": {
+   "mean_diff": -0.01721,
+   "se": 0.0024,
+   "t": -7.17,
+   "wins": 27,
+   "ties": 0,
+   "n": 29,
+   "better": "lower",
+   "arm_mean": 0.28817
+  },
+  "hf_ratio": {
+   "mean_diff": 0.06311,
+   "se": 0.0148,
+   "t": 4.26,
+   "wins": 25,
+   "ties": 0,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 0.24682
+  },
+  "lap_ratio": {
+   "mean_diff": 0.05898,
+   "se": 0.01129,
+   "t": 5.22,
+   "wins": 28,
+   "ties": 0,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 0.34016
+  },
+  "half_power_cyc_px1920": {
+   "mean_diff": 0.02478,
+   "se": 0.00546,
+   "t": 4.54,
+   "wins": 20,
+   "ties": 7,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 0.08494
+  },
+  "psnr_openings": {
+   "mean_diff": -0.24408,
+   "se": 0.15601,
+   "t": -1.56,
+   "wins": 7,
+   "ties": 0,
+   "n": 26,
+   "better": "higher",
+   "arm_mean": 20.75066
+  },
+  "psnr_objects": {
+   "mean_diff": -0.57985,
+   "se": 0.20775,
+   "t": -2.79,
+   "wins": 4,
+   "ties": 0,
+   "n": 15,
+   "better": "higher",
+   "arm_mean": 20.12099
+  },
+  "psnr_cc_480": {
+   "mean_diff": -0.26378,
+   "se": 0.10208,
+   "t": -2.58,
+   "wins": 9,
+   "ties": 0,
+   "n": 29,
+   "better": "higher",
+   "arm_mean": 22.24432
+  }
+ }
+}

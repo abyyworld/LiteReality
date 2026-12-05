@@ -1,0 +1,123 @@
+{
+ "url": "https://annolieberto--litereality-roomcall-web.us-east.modal.run",
+ "call_room": "movecheck-54608f",
+ "rooms": {
+  "tea_room": {
+   "loaded": true,
+   "load_s": 8.2,
+   "version": "tea_room-daea5b364573",
+   "photo_stage": "trained",
+   "photo_step": 1250,
+   "bodies": [
+    "Chair0",
+    "Chair1",
+    "Chair2",
+    "Chair3",
+    "Wall10_Door_0"
+   ],
+   "here": {
+    "name": "tea_room",
+    "label": "tea room",
+    "peers": 1
+   },
+   "splat_room": "splat/tea_room/room-149db943d978c29a.spz",
+   "splat_bodies": {
+    "Chair0": "splat/tea_room/body-Chair0-cd12bc5276fef11a.spz",
+    "Chair1": "splat/tea_room/body-Chair1-86c2b7b7d1287830.spz",
+    "Chair2": "splat/tea_room/body-Chair2-09b0665b731c68c4.spz",
+    "Chair3": "splat/tea_room/body-Chair3-99dd9b880f0203e3.spz",
+    "Wall10_Door_0": "splat/tea_room/body-Wall10_Door_0-2220d801e3e2534d.spz"
+   },
+   "screenshot": "tea_room.jpg"
+  },
+  "office_room": {
+   "loaded": true,
+   "load_s": 24.4,
+   "version": "office_room-d1df2600f14b",
+   "photo_stage": "trained",
+   "photo_step": 1250,
+   "bodies": [
+    "Chair0",
+    "Chair1",
+    "Chair2",
+    "Chair3",
+    "Chair4",
+    "Wall1_Door_0"
+   ],
+   "here": {
+    "name": "office_room",
+    "label": "office room",
+    "peers": 1
+   },
+   "splat_room": "splat/office_room/room-02f1829800f0c8d4.spz",
+   "splat_bodies": {
+    "Chair0": "splat/office_room/body-Chair0-e96726624b2e6773.spz",
+    "Chair1": "splat/office_room/body-Chair1-b54bc5756e50ffcd.spz",
+    "Chair2": "splat/office_room/body-Chair2-b93840bc3c428b10.spz",
+    "Chair3": "splat/office_room/body-Chair3-efdb6f532246cb60.spz",
+    "Chair4": "splat/office_room/body-Chair4-40a06a5364c1d351.spz",
+    "Wall1_Door_0": "splat/office_room/body-Wall1_Door_0-ec22f3f48d5b20fe.spz"
+   },
+   "screenshot": "office_room.jpg"
+  },
+  "atrium_1059": {
+   "loaded": true,
+   "load_s": 22.3,
+   "version": "atrium_1059-81aa6b37407d",
+   "photo_stage": "trained",
+   "photo_step": 1250,
+   "bodies": [
+    "Chair0",
+    "Chair1",
+    "Chair2",
+    "Wall0_Door_0"
+   ],
+   "here": {
+    "name": "atrium_1059",
+    "label": "atrium 1059",
+    "peers": 1
+   },
+   "splat_room": "splat/atrium_1059/room-01b71cca9303f4fe.spz",
+   "splat_bodies": {
+    "Chair0": "splat/atrium_1059/body-Chair0-17d4959047b12871.spz",
+    "Chair1": "splat/atrium_1059/body-Chair1-8024e1738925c7cd.spz",
+    "Chair2": "splat/atrium_1059/body-Chair2-30d989ef7bc7e62c.spz",
+    "Wall0_Door_0": "splat/atrium_1059/body-Wall0_Door_0-db3648992a5e87b7.spz"
+   },
+   "screenshot": "atrium_1059.jpg"
+  },
+  "atrium_stray": {
+   "loaded": true,
+   "load_s": 33.4,
+   "version": "atrium_stray-292fef51534c",
+   "photo_stage": "trained",
+   "photo_step": 10000,
+   "bodies": [
+    "Chair0",
+    "Chair1",
+    "Chair2",
+    "Wall0_Door_0"
+   ],
+   "here": {
+    "name": "atrium_stray",
+    "label": "atrium stray",
+    "peers": 1
+   },
+   "splat_room": "splat/atrium_stray/room-12f4455d9bf6bba9.spz",
+   "splat_bodies": {
+    "Chair0": "splat/atrium_stray/body-Chair0-14b925ac0b9e7bde.spz",
+    "Chair1": "splat/atrium_stray/body-Chair1-cfd86dc5efc3d19a.spz",
+    "Chair2": "splat/atrium_stray/body-Chair2-8b67bda75acd69a9.spz",
+    "Wall0_Door_0": "splat/atrium_stray/body-Wall0_Door_0-12886cf98fef04bb.spz"
+   },
+   "screenshot": "atrium_stray.jpg"
+  }
+ },
+ "first_load_s": 8.2,
+ "door": {
+  "name": "Wall0_Door_0",
+  "turned_deg": 60.5
+ },
+ "page_errors": [],
+ "door_fix_bundle": true
+}

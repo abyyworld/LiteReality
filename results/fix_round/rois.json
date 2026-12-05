@@ -1,0 +1,13 @@
+{
+ "2": {"cables": [300, 430, 940, 760], "tower_wisps": [780, 230, 940, 560],
+       "monitor_tower_gap": [530, 220, 650, 430], "desk_haze": [480, 700, 940, 1000],
+       "control_desk": [60, 600, 300, 760]},
+ "3": {"tower_streaks": [770, 280, 1012, 600], "desk_edge_smear": [560, 560, 1012, 800],
+       "chair_rest_pose": [150, 450, 640, 900], "control_desk": [150, 360, 450, 440]},
+ "4": {"doorway_box": [260, 140, 660, 1180], "door_pink": [50, 240, 170, 460],
+       "door_edge_ragged": [140, 140, 260, 1300], "frame_gold_edge": [660, 140, 800, 1390],
+       "control_wall": [850, 900, 1050, 1300]},
+ "5": {"door_purple_pink": [900, 340, 1032, 540], "door_green_top": [760, 90, 920, 300],
+       "door_glass_strip": [590, 180, 700, 1000], "door_face": [700, 520, 940, 1100],
+       "control_wall": [150, 100, 450, 500]}
+}
