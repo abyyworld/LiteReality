@@ -39,6 +39,7 @@ image = (
 )
 app = modal.App("litereality-fixer")
 SIZE = (1024, 576)
+NATIVE = {(1024, 576), (1360, 768), (960, 544)}   # sizes Fixer's own script runs at
 
 
 @app.cls(image=image, gpu="H100", timeout=3600, scaledown_window=120)
@@ -69,7 +70,8 @@ class Fixer:
         for b in pngs:
             im = Image.open(io.BytesIO(b)).convert("RGB")
             size = im.size
-            x = transforms.Normalize([0.5], [0.5])(transforms.ToTensor()(im.resize(SIZE, Image.BICUBIC)))
+            work = im if size in NATIVE else im.resize(SIZE, Image.BICUBIC)
+            x = transforms.Normalize([0.5], [0.5])(transforms.ToTensor()(work))
             x = x.unsqueeze(0).to("cuda", torch.bfloat16)
             with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
                 y = self.model(x)

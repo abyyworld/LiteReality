@@ -98,8 +98,13 @@ def main() -> None:
                                  ).expanduser())
     ap.add_argument("--scene", type=Path, default=REPO / "run/atrium_stray_q/v2/physics/scene.xml")
     ap.add_argument("--max-room", type=int, default=1_450_000)
-    ap.add_argument("--door-from", type=Path, default=REPO / "run/atrium_stray_q/v5_repaint",
-                    help="a served bundle whose door body to use (none: keep this cut's)")
+    ap.add_argument("--door-from", default=str(REPO / "run/atrium_stray_q/v5_repaint"),
+                    help="a served bundle whose door body to use ('none': keep this cut's)")
+    ap.add_argument("--photo-door", type=Path,
+                    help="the training set tar: rebuild each door leaf from its photos "
+                         "(scripts/quality/photo_door.py)")
+    ap.add_argument("--spawn", action="store_true",
+                    help="store a default spawn view (walkthrough.py spawn) in the bundle")
     ap.add_argument("--boxes", action="store_true",
                     help="cut by the --scene's body boxes as they stand (e.g. the live bundle's "
                          "fitted scene_splat.xml) instead of finding the objects again: the "
@@ -118,9 +123,20 @@ def main() -> None:
     subprocess.run([*py, str(REPO / "scripts/quality/clean_room.py"), str(a.out / "cut"),
                     str(a.out / "clean"), str(a.faint)], check=True)
     cap_room(a.out / "clean", a.max_room)
-    clear_leaf(a.out / "clean", a.out / "cut" / "physics" / "scene_splat.xml", a.door_from)
+    door_from = None if a.door_from.lower() == "none" else Path(a.door_from)
+    clear_leaf(a.out / "clean", a.out / "cut" / "physics" / "scene_splat.xml", door_from)
     subprocess.run([*py, str(REPO / "scripts/quality/fix_walls.py"), str(a.out / "clean"),
                     str(a.out / "final")], check=True)
+    scene = a.out / "cut" / "physics" / "scene_splat.xml"
+    if a.photo_door:
+        for body in json.loads((a.out / "final" / "splat.json").read_text())["bodies"]:
+            if "Door" in body:
+                subprocess.run([*py, str(REPO / "scripts/quality/photo_door.py"),
+                                str(a.out / "final"), str(scene), str(a.photo_door),
+                                "--body", body], check=True)
+    if a.spawn:
+        subprocess.run([*py, str(REPO / "scripts/quality/walkthrough.py"), "spawn",
+                        str(a.out / "final"), str(scene), "--write"], check=True)
     meta = json.loads((a.out / "final" / "splat.json").read_text())
     print(json.dumps(meta["counts"]), "total", sum(v for k, v in meta["counts"].items()
                                                    if k == "room" or k in meta["bodies"]))

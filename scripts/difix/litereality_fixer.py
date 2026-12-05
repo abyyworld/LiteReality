@@ -28,8 +28,8 @@ import torch.nn.functional as F
 
 from litereality_difix import DifixLoop as _Base
 
-W, H = 1024, 576
-FOCAL = 731.0                     # 70 degrees across, close to the phone's
+W, H = int(os.environ.get("LR_W", "1024")), int(os.environ.get("LR_H", "576"))
+FOCAL = 731.0 * W / 1024          # 70 degrees across, close to the phone's
 HF_MIN = float(os.environ.get("LR_HF_MIN", "0.85"))
 # Fixer's low frequencies on covered surfaces too (its clean-up of blotches and streaks is mostly
 # there); the LPIPS gate and the chroma guard still keep the render where Fixer invents or tints.
@@ -41,7 +41,7 @@ CHROMA = float(os.environ.get("LR_CHROMA", "0.05"))
 # passes LP_VIEW are dropped (measured on the walkthrough: clean-ups <= 0.33, inventions 0.37+).
 LP_LO, LP_HI = float(os.environ.get("LR_LP_LO", "0.30")), float(os.environ.get("LR_LP_HI", "0.40"))
 LP_VIEW = float(os.environ.get("LR_LP_VIEW", "0.33"))
-PATCH = 96
+PATCH = 96 * W // 1024
 SIGMA = 5.0
 
 
@@ -139,7 +139,7 @@ class FixerLoop(_Base):
                 try:
                     out += self.fixer.fix.remote(pngs[k:k + 32])
                     break
-                except Exception as exc:  # noqa: BLE001 — a dropped call is retried
+                except Exception as exc:  # noqa: BLE001: a dropped call is retried
                     print(f"[fixer] remote call failed ({exc}); retry {tries + 1}", flush=True)
                     if tries == 2:
                         raise

@@ -73,6 +73,27 @@ def free_floor(splats, fz: float):
     return lo, free, clear, near, (fclear * CELL, fnear)
 
 
+def spawn_view(bundle: Path, scene: Path) -> dict:
+    """A default spawn for the bundle's `view` (the room call starts newcomers there): the free
+    floor cell farthest from anything (the middle of the open floor), facing the furniture's
+    centre (desks, chairs: what the room is about), looking 11 degrees down."""
+    sys.path.insert(0, str(Path(__file__).parent))
+    import render_bundle as rb
+    from scipy import ndimage
+
+    s = rb.bundle_splats(bundle, scene)
+    fz = floor_z(scene)
+    lo, free, clear, near, (fclear, fnear) = free_floor(s, fz)
+    furniture = fclear == 0
+    c = np.unravel_index(np.argmax(np.where(free, ndimage.gaussian_filter(clear, 2), -1)),
+                         free.shape)
+    xy = lo + (np.asarray(c) + 0.5) * CELL
+    f = lo + (np.argwhere(furniture).mean(0) + 0.5) * CELL
+    yaw = float(np.arctan2(f[1] - xy[1], f[0] - xy[0]))
+    return {"pos": [round(float(xy[0]), 3), round(float(xy[1]), 3), round(fz + EYE, 3)],
+            "yaw": round(yaw, 4), "pitch": -0.2}
+
+
 COUNTS = {"roam": 24, "wall": 10, "down": 6, "up": 4, "crouch": 4}
 
 
@@ -161,9 +182,12 @@ ROUNDS6 = [
 ]
 
 
-def train_poses(bundle: Path, scene: Path, out: Path, n_rounds: int = 4) -> None:
-    """[rounds, views, 4, 4] OpenCV poses for the Fixer rounds (seeds apart from the benchmark's)."""
-    plan = ROUNDS if n_rounds == 4 else ROUNDS6
+def train_poses(bundle: Path, scene: Path, out: Path, n_rounds: int = 4,
+                scale: float = 1.0) -> None:
+    """[rounds, views, 4, 4] OpenCV poses for the Fixer rounds (seeds apart from the benchmark's);
+    6 or more rounds follow ROUNDS6, the last plan repeated; `scale` multiplies the view counts."""
+    plan = ROUNDS if n_rounds == 4 else (ROUNDS6 + [ROUNDS6[-1]] * n_rounds)[:n_rounds]
+    plan = [{k: int(round(v * scale)) for k, v in c.items()} for c in plan]
     sys.path.insert(0, str(Path(__file__).parent))
     import render_bundle as rb
 
@@ -222,7 +246,7 @@ def score(stem: Path, against: Path | None, on_modal: bool = False) -> None:
         dev = torch.device("cpu")   # MPS lacks some pooling sizes these models use
         try:
             f = pyiqa.create_metric(m, device=dev)
-        except Exception as e:  # noqa: BLE001 — a metric whose weights fail to load is skipped
+        except Exception as e:  # noqa: BLE001: a metric whose weights fail to load is skipped
             print("skip", m, e)
             continue
         for p in files:
@@ -274,7 +298,12 @@ def main() -> None:
     t.add_argument("bundle", type=Path)
     t.add_argument("scene", type=Path)
     t.add_argument("out", type=Path)
-    t.add_argument("--rounds", type=int, default=4, choices=[4, 6])
+    t.add_argument("--rounds", type=int, default=4)
+    t.add_argument("--scale", type=float, default=1.0)
+    sv = sub.add_parser("spawn", help="print (or with --write, store) the bundle's spawn view")
+    sv.add_argument("bundle", type=Path)
+    sv.add_argument("scene", type=Path)
+    sv.add_argument("--write", action="store_true")
     s = sub.add_parser("score")
     s.add_argument("stem", type=Path)
     s.add_argument("--against", type=Path)
@@ -284,8 +313,15 @@ def main() -> None:
         v = make_poses(a.bundle, a.scene)
         a.views.write_text(json.dumps(v, indent=1))
         print(len(v), "poses ->", a.views)
+    elif a.cmd == "spawn":
+        v = spawn_view(a.bundle, a.scene)
+        if a.write:
+            meta = json.loads((a.bundle / "splat.json").read_text())
+            meta["view"] = v
+            (a.bundle / "splat.json").write_text(json.dumps(meta, indent=1))
+        print(json.dumps(v))
     elif a.cmd == "train-poses":
-        train_poses(a.bundle, a.scene, a.out, a.rounds)
+        train_poses(a.bundle, a.scene, a.out, a.rounds, a.scale)
     elif a.cmd == "render":
         render(a.bundle, a.scene, json.loads(a.views.read_text()), a.stem)
     else:
