@@ -105,6 +105,8 @@ image = (
     )
     .add_local_file(HERE / "litereality_difix.py", str(TRAINER.parent / "litereality_difix.py"),
                     copy=True)
+    .add_local_file(HERE / "litereality_fixer.py", str(TRAINER.parent / "litereality_fixer.py"),
+                    copy=True)
     .add_local_file(HERE / "patch_difix.py", "/opt/litereality/patch_difix.py", copy=True)
     .run_commands(f"python /opt/litereality/patch_difix.py {TRAINER}",
                   f"cd {TRAINER.parent} && python -c 'import litereality_difix'")
@@ -278,8 +280,10 @@ def train_arm(arm: str, difix_width: int = 0, max_train_seconds: int = 9000) -> 
 
     hb = threading.Thread(target=heartbeat, daemon=True)
     with open(log_path, "w") as log:
+        # difix.json "env": e.g. {"LR_REPAIR": "fixer", "LR_HF_MIN": "0.7"} (litereality_fixer.py)
+        env = {**os.environ, "PYTHONUNBUFFERED": "1", **{k: str(v) for k, v in dx.get("env", {}).items()}}
         proc = subprocess.Popen(cmd, cwd=TRAINER.parent, stdout=log, stderr=subprocess.STDOUT,
-                                env={**os.environ, "PYTHONUNBUFFERED": "1"})
+                                env=env)
         hb.start()
         try:
             code = proc.wait(timeout=max_train_seconds)

@@ -143,3 +143,8 @@ class DifixLoop:
                 "K": torch.from_numpy(self.K)[None].expand(len(pick), 3, 3).contiguous(),
                 "image": img, "image_id": torch.zeros(len(pick), dtype=torch.long),
                 "mask": m}
+
+
+# LR_REPAIR=fixer: the same loop with NVIDIA Fixer and coverage-aware targets (litereality_fixer.py)
+if os.environ.get("LR_REPAIR") == "fixer":
+    from litereality_fixer import FixerLoop as DifixLoop  # noqa: F811,E402
