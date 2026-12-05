@@ -14,6 +14,8 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 from litereality_agent.models.splat import spz
@@ -30,18 +32,26 @@ disc = (srt[:, 1] > 0.006) & (srt[:, 2] < 1.15 * srt[:, 1]) & (srt[:, 0] < 0.2 *
 lum = s.colors.astype(np.float64) @ np.array([0.299, 0.587, 0.114])
 trained = np.nonzero(~disc & (s.opacities > 0.3))[0]
 tree = cKDTree(s.positions[trained])
-idx = np.nonzero(disc)[0]
-# the surface a disc sits on, or (discs laid a few cm proud of a blind) the one just behind it
-near = tree.query_ball_point(s.positions[idx], 0.05)
-wide = tree.query_ball_point(s.positions[idx], 0.12)
-ref = np.array([np.median(lum[trained[a if len(a) >= 5 else b]]) if len(b) >= 5 else np.inf
-                for a, b in zip(near, wide)])
+# small islands of pale discs: linked within 3 cm, under 15 cm across. A wall's discs, even at its
+# edge by a dark frame, join the wall's large patch and stay
+pale = np.nonzero(disc & (lum > DARK))[0]
+pairs = cKDTree(s.positions[pale]).query_pairs(0.03, output_type="ndarray")
+graph = coo_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), (len(pale), len(pale)))
+n_comp, label = connected_components(graph, directed=False)
 drop = np.zeros(len(s), bool)
-# only on dark surfaces (blinds, window frames, screens): on a pale wall a lighter disc is a
-# repaint, not a floater
-drop[idx[(lum[idx] > ref + margin) & (ref < DARK)]] = True
-print(f"{len(s)} splats, {disc.sum()} fill discs: {drop.sum()} brighter than their surface by "
-      f"more than {margin}, dropped")
+for c in np.unique(label):
+    members = pale[label == c]
+    pts = s.positions[members]
+    if len(members) > 400 or np.ptp(pts, 0).max() > 0.15:
+        continue
+    around = tree.query_ball_point(pts.mean(0), 0.12)
+    if len(around) < 5:
+        continue
+    ref = np.median(lum[trained[around]])
+    if ref < DARK and lum[members].mean() > ref + margin:
+        drop[members] = True
+print(f"{len(s)} splats, {disc.sum()} fill discs: {drop.sum()} in small pale islands on dark "
+      f"surfaces (brighter by more than {margin}), dropped")
 keep = s.subset(np.nonzero(~drop)[0])
 out.mkdir(parents=True, exist_ok=True)
 for f in src.iterdir():
