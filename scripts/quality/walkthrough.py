@@ -89,9 +89,24 @@ def spawn_view(bundle: Path, scene: Path) -> dict:
                          free.shape)
     xy = lo + (np.asarray(c) + 0.5) * CELL
     f = lo + (np.argwhere(furniture).mean(0) + 0.5) * CELL
-    yaw = float(np.arctan2(f[1] - xy[1], f[0] - xy[0]))
+    yaw0 = float(np.arctan2(f[1] - xy[1], f[0] - xy[0]))
+    # within 25 degrees of the furniture, turn to the widest view: the longest mean ray to the
+    # first obstacle at head height over a 70 degree field (so windows and the room fill the frame)
+    blocked = clear < CELL
+
+    def depth(a):
+        r = np.arange(1, 160) * CELL / 2
+        g = ((xy + r[:, None] * [np.cos(a), np.sin(a)] - lo) / CELL).astype(int)
+        inside = (g >= 0).all(1) & (g < blocked.shape).all(1)
+        hit = ~inside | blocked[np.clip(g[:, 0], 0, blocked.shape[0] - 1),
+                                np.clip(g[:, 1], 0, blocked.shape[1] - 1)]
+        return r[hit.argmax()] if hit.any() else r[-1]
+
+    yaws = yaw0 + np.radians(np.arange(-25, 26, 5))
+    yaw = float(max(yaws, key=lambda y: np.mean([depth(y + np.radians(d))
+                                                 for d in range(-35, 36, 5)])))
     return {"pos": [round(float(xy[0]), 3), round(float(xy[1]), 3), round(fz + EYE, 3)],
-            "yaw": round(yaw, 4), "pitch": -0.2}
+            "yaw": round(yaw, 4), "pitch": -0.12}
 
 
 COUNTS = {"roam": 24, "wall": 10, "down": 6, "up": 4, "crouch": 4}
@@ -149,6 +164,42 @@ def make_poses(bundle: Path, scene: Path, seed: int = 7, counts: dict | None = N
     mid = cells[(fclear[tuple(cells.T)] > 0.6) & (fclear[tuple(cells.T)] < 1.2)]
     for k, c in enumerate(fps(mid, counts['crouch'])):
         out.append(pose(f"crouch{k:02d}", "crouch", c, facing(c, fnear), np.radians(-12), CROUCH))
+    out = door_poses(scene, counts.get("door", 0), rng, lo, clear, fz) + out
+    return out
+
+
+def door_poses(scene: Path, k: int, rng, lo, clear, fz) -> list[dict]:
+    """`door`: 0.3 to 1.1 m in front of each hinged door, looking at the leaf, its frame and the
+    wall beside it (the spots right by the entrance that the walk rarely films closely)."""
+    import mujoco
+
+    sys.path.insert(0, str(Path(__file__).parent))
+    import photo_door as pd
+
+    if k == 0:
+        return []
+    m = mujoco.MjModel.from_xml_path(str(scene))
+    doors = [m.body(b).name for b in range(m.nbody) if "Door" in m.body(b).name
+             and any(m.jnt_bodyid[j] == b and m.jnt_type[j] == 3 for j in range(m.njnt))]
+    out = []
+    for i in range(k * 20):
+        if len(out) == k or not doors:
+            break
+        R, t, gp, gs, centre = pd.leaf(scene, doors[i % len(doors)])
+        c = R @ gp + t
+        nrm = R[:, 1].copy()
+        if np.linalg.norm((c + nrm * 0.3)[:2] - centre) > np.linalg.norm((c - nrm * 0.3)[:2] - centre):
+            nrm = -nrm
+        across = R[:, 0]
+        e = c + nrm * rng.uniform(0.3, 1.1) + across * rng.uniform(-1.2, 1.2) * gs[0]
+        g = ((e[:2] - lo) / CELL).astype(int)
+        if not (0 <= g[0] < clear.shape[0] and 0 <= g[1] < clear.shape[1]) or clear[g[0], g[1]] < 0.1:
+            continue
+        e[2] = fz + rng.choice([EYE, EYE, CROUCH])
+        look = c + across * rng.uniform(-2.0, 2.0) * gs[0]
+        look[2] = e[2] + rng.uniform(-0.6, 0.3)
+        out.append({"name": f"door{len(out):02d}", "kind": "door",
+                    "eye": [round(float(v), 4) for v in e], "look": [round(float(v), 4) for v in look]})
     return out
 
 
@@ -183,11 +234,11 @@ ROUNDS6 = [
 
 
 def train_poses(bundle: Path, scene: Path, out: Path, n_rounds: int = 4,
-                scale: float = 1.0) -> None:
+                scale: float = 1.0, door: int = 0) -> None:
     """[rounds, views, 4, 4] OpenCV poses for the Fixer rounds (seeds apart from the benchmark's);
     6 or more rounds follow ROUNDS6, the last plan repeated; `scale` multiplies the view counts."""
     plan = ROUNDS if n_rounds == 4 else (ROUNDS6 + [ROUNDS6[-1]] * n_rounds)[:n_rounds]
-    plan = [{k: int(round(v * scale)) for k, v in c.items()} for c in plan]
+    plan = [{**{k: int(round(v * scale)) for k, v in c.items()}, "door": door} for c in plan]
     sys.path.insert(0, str(Path(__file__).parent))
     import render_bundle as rb
 
@@ -300,6 +351,7 @@ def main() -> None:
     t.add_argument("out", type=Path)
     t.add_argument("--rounds", type=int, default=4)
     t.add_argument("--scale", type=float, default=1.0)
+    t.add_argument("--door", type=int, default=0, help="near-door views added to every round")
     sv = sub.add_parser("spawn", help="print (or with --write, store) the bundle's spawn view")
     sv.add_argument("bundle", type=Path)
     sv.add_argument("scene", type=Path)
@@ -321,7 +373,7 @@ def main() -> None:
             (a.bundle / "splat.json").write_text(json.dumps(meta, indent=1))
         print(json.dumps(v))
     elif a.cmd == "train-poses":
-        train_poses(a.bundle, a.scene, a.out, a.rounds, a.scale)
+        train_poses(a.bundle, a.scene, a.out, a.rounds, a.scale, a.door)
     elif a.cmd == "render":
         render(a.bundle, a.scene, json.loads(a.views.read_text()), a.stem)
     else:

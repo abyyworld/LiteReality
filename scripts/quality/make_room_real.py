@@ -6,17 +6,18 @@
         --work ~/LiteReality-scans/real [--publish]
 
 Stages (each reads what the last one wrote under WORK/RUN):
-  bench    the walkthrough benchmark of the live bundle (walkthrough.py: 48 fixed eye-height
-           poses over the free floor, Spark render, MUSIQ / CLIP-IQA / MANIQA / TOPIQ scores)
+  bench    the walkthrough benchmark of the live bundle (walkthrough.py: fixed poses over the
+           free floor at eye height, plus near-door and spawn views, Spark render, MUSIQ /
+           CLIP-IQA / MANIQA / TOPIQ scored on Modal by scripts/quality/iqa_app.py)
   train    a full retrain on Modal (scripts/retrain/train_difix_room.py, H100): the r3_cap recipe
            (all sharp frames at full res, ARKit poses refined, LiDAR seeds, MCMC to 2.6M,
-           antialiased, bilateral grid, dense depth + normal losses, 40k steps) plus four
+           antialiased, bilateral grid, dense depth + normal losses, 40k steps) plus eight
            progressive pseudo-view rounds repaired by NVIDIA Fixer with coverage-aware targets
            (scripts/difix/litereality_fixer.py; Fixer served by scripts/quality/fixer_app.py)
   finish   SH 1 snapshot -> finish_room.py (instance recut so bodies and the chair move test
-           work, clean-up, splat budget, door, wall / carpet repaint) -> walkthrough of the new
-           bundle -> the gate: every view no worse than the live one (1% on MUSIQ) and the
-           mean clearly better
+           work, clean-up, splat budget, photo-textured door, wall / carpet repaint, spawn on the
+           open floor) -> walkthrough of the new bundle -> the gate: no textured view worse than
+           the published one and the mean clearly better
   publish  only when the gate passed: upload_bundle to the hosted room call's volume
 
 Levels used (owner's rule: pretrained first, LoRA only if needed, no generative training from
@@ -37,13 +38,16 @@ REPO = Path(__file__).resolve().parents[2]
 Q = REPO / "scripts" / "quality"
 VOL = "litereality-retrain"
 UV = ["uv", "run", "--frozen"]
-IQA = ["uv", "run", "--no-project", "--python", "3.11", "--with", "pyiqa", "--with", "setuptools<70",
-       "python"]
 OPTIONS = {"dense_depth": True, "normal_lambda": 0.05, "cap_max": 2600000, "steps": 40000,
            "snapshots": [40000], "export_sh_degree": 1, "batch_size": 2,
            "trainer_args": ["--pose-opt", "--pose-opt-lr", "1e-5", "--pose-opt-reg", "1e-6"]}
-FIXER = {"steps": [20000, 26000, 32000, 36000], "prob": 0.3, "lambda": 0.5,
-         "env": {"LR_REPAIR": "fixer", "LR_HF_MIN": "0.7"}}
+# eight progressive Fixer rounds, pseudo views drawn on 85% of steps at full weight; targets keep the
+# Fixer output where the splats were never observed (WL / HF floors) and drop hallucinated patches
+# (LPIPS gate); 160 walk views plus 24 near-door views a round (walkthrough.py train-poses)
+FIXER = {"steps": [12000, 15000, 18000, 22000, 26000, 30000, 34000, 37000], "prob": 0.85,
+         "lambda": 1.0, "env": {"LR_REPAIR": "fixer", "LR_HF_MIN": "1.0", "LR_WL_MIN": "0.9",
+                                "LR_LP_VIEW": "0.40", "LR_LP_LO": "0.33", "LR_LP_HI": "0.45"}}
+POSES = ["--rounds", "8", "--scale", "1.25", "--door", "24"]
 
 
 def env() -> dict:
@@ -72,7 +76,9 @@ def bench(bundle: Path, scene: Path, room: str, stem: Path, against: Path | None
         run([*UV, "python", Q / "walkthrough.py", "poses", bundle, scene, v])
     run([*UV, "--with", "playwright", "python", Q / "walkthrough.py", "render", bundle, scene, v,
          stem])
-    run([*IQA, Q / "walkthrough.py", "score", stem, *(["--against", against] if against else [])])
+    modal("deploy", "--env", "main", Q / "iqa_app.py")
+    run([*UV, "python", Q / "walkthrough.py", "score", stem, "--modal",
+         *(["--against", against] if against else [])])
     return json.loads(stem.with_suffix(".json").read_text())
 
 
@@ -92,7 +98,7 @@ def train(a) -> None:
     work.mkdir(parents=True, exist_ok=True)
     poses = work / "novel_poses.npy"
     if not poses.exists():
-        run([*UV, "python", Q / "walkthrough.py", "train-poses", a.bundle, a.scene, poses])
+        run([*UV, "python", Q / "walkthrough.py", "train-poses", a.bundle, a.scene, poses, *POSES])
     (work / "options.json").write_text(json.dumps(OPTIONS))
     (work / "difix.json").write_text(json.dumps(FIXER))
     (work / "dataset_ref").write_text(a.dataset)
@@ -117,7 +123,8 @@ def train(a) -> None:
 def finish(a) -> Path:
     work = a.work / a.run
     run([*UV, "python", REPO / "scripts/retrain/finish_room.py", work / "snap.spz", work / "b",
-         "--scene", a.finish_scene, "--max-room", a.max_room])
+         "--scene", a.finish_scene, "--max-room", a.max_room, "--door-from", "none",
+         "--photo-door", a.photos, "--spawn"])
     return work / "b" / "final"
 
 
@@ -133,7 +140,13 @@ def main() -> None:
                     default=REPO / "run/atrium_stray_q/v2/physics/scene.xml",
                     help="the scanned physics scene the recut uses")
     ap.add_argument("--dataset", default="data/all1920.tar", help="the training set on the volume")
-    ap.add_argument("--max-room", type=int, default=1_200_000)
+    ap.add_argument("--photos", type=Path,
+                    default=Path("~/LiteReality-scans/quality/data/all1920/dataset.tar").expanduser(),
+                    help="local copy of the training set: photos for the photo-textured door")
+    ap.add_argument("--against", type=Path, default=None,
+                    help="score stem of the published bundle to gate against (default: the first "
+                         "live benchmark)")
+    ap.add_argument("--max-room", type=int, default=1_150_000)
     ap.add_argument("--work", type=Path, default=Path("~/LiteReality-scans/real").expanduser())
     ap.add_argument("--publish", action="store_true")
     a = ap.parse_args()
@@ -146,8 +159,8 @@ def main() -> None:
     if a.stage in ("finish", "all"):
         out = finish(a)
         new = bench(out, out.parent / "cut" / "physics" / "scene_splat.xml", a.room,
-                    qdir / f"walkthrough_{a.room}_{a.run}", live)
-        ok, why = gate(new, json.loads(live.with_suffix(".json").read_text()))
+                    qdir / f"walkthrough_{a.room}_{a.run}", a.against or live)
+        ok, why = gate(new, json.loads((a.against or live).with_suffix(".json").read_text()))
         print("gate:", "PASS" if ok else "FAIL", why)
         (a.work / a.run / "gate.json").write_text(json.dumps({"pass": ok, "why": why}))
     if a.stage == "publish" or (a.stage == "all" and a.publish):
