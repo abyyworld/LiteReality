@@ -100,6 +100,10 @@ def main() -> None:
     ap.add_argument("--max-room", type=int, default=1_450_000)
     ap.add_argument("--door-from", type=Path, default=REPO / "run/atrium_stray_q/v5_repaint",
                     help="a served bundle whose door body to use (none: keep this cut's)")
+    ap.add_argument("--boxes", action="store_true",
+                    help="cut by the --scene's body boxes as they stand (e.g. the live bundle's "
+                         "fitted scene_splat.xml) instead of finding the objects again: the "
+                         "physics and the bodies' places stay exactly as served")
     ap.add_argument("--faint", type=float, default=0.03, help="clean_room.py's opacity floor")
     a = ap.parse_args()
     src = a.out / "src"
@@ -109,7 +113,7 @@ def main() -> None:
     rep.pop("clean", None)
     (src / "report.json").write_text(json.dumps(rep, indent=1))
     if not (a.out / "cut" / "splat.json").is_file():
-        splatroom.recut(src, a.out / "cut", a.scene, instances=True)
+        splatroom.recut(src, a.out / "cut", a.scene, instances=not a.boxes)
     py = [sys.executable]
     subprocess.run([*py, str(REPO / "scripts/quality/clean_room.py"), str(a.out / "cut"),
                     str(a.out / "clean"), str(a.faint)], check=True)

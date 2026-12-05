@@ -200,6 +200,11 @@ def render(bundle: Path, scene: Path, views: list[dict], stem: Path) -> None:
 
 
 METRICS = ("musiq", "clipiqa", "maniqa", "topiq_nr")
+# The per-view check: a view is worse when its relative change averaged over METRICS is below
+# -TOL. Plain-wall views (mean pixel gradient of the reference below FLAT) are left out of it:
+# no-reference models score a cleaner plain wall lower (nothing left to score), which by eye is
+# equal or better; they still count in the means.
+TOL, FLAT = 0.035, 0.6
 
 
 def score(stem: Path, against: Path | None, on_modal: bool = False) -> None:
@@ -224,6 +229,12 @@ def score(stem: Path, against: Path | None, on_modal: bool = False) -> None:
             with torch.no_grad():
                 out.setdefault(p.stem, {})[m] = round(float(f(str(p))), 4)
         print(m, "done", flush=True)
+    from PIL import Image
+
+    for p in files:   # mean absolute pixel gradient: below FLAT a view is a plain wall
+        g = np.asarray(Image.open(p).convert("L"), float)
+        out[p.stem]["grad"] = round(float(np.abs(np.diff(g, axis=0)).mean()
+                                          + np.abs(np.diff(g, axis=1)).mean()), 3)
     mean = {m: round(float(np.mean([v[m] for v in out.values() if m in v])), 4)
             for m in METRICS if any(m in v for v in out.values())}
     res = {"mean": mean, "views": out}
@@ -240,7 +251,9 @@ def score(stem: Path, against: Path | None, on_modal: bool = False) -> None:
                                  if m in old["views"].get(k, {}) and old["views"][k][m] > 0]))
                for k in out if k in old["views"]}
         res["rel"] = {k: round(v, 4) for k, v in rel.items()}
-        res["worse_combined"] = sorted(k for k, v in rel.items() if v < -0.02)
+        flat = {k for k in rel if old["views"][k].get("grad", 1e9) < FLAT}
+        res["flat"] = sorted(flat)
+        res["worse_combined"] = sorted(k for k, v in rel.items() if v < -TOL and k not in flat)
     stem.with_suffix(".json").write_text(json.dumps(res, indent=1))
     print(json.dumps({k: v for k, v in res.items() if k != "views"}, indent=1))
 

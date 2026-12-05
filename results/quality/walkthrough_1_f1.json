@@ -10,289 +10,337 @@
    "musiq": 29.2004,
    "clipiqa": 0.2354,
    "maniqa": 0.1659,
-   "topiq_nr": 0.2299
+   "topiq_nr": 0.2299,
+   "grad": 3.791
   },
   "crouch01": {
    "musiq": 34.8394,
    "clipiqa": 0.4021,
    "maniqa": 0.3939,
-   "topiq_nr": 0.3494
+   "topiq_nr": 0.3494,
+   "grad": 0.439
   },
   "crouch02": {
    "musiq": 26.3253,
    "clipiqa": 0.2328,
    "maniqa": 0.1171,
-   "topiq_nr": 0.1834
+   "topiq_nr": 0.1834,
+   "grad": 2.612
   },
   "crouch03": {
    "musiq": 28.9158,
    "clipiqa": 0.2177,
    "maniqa": 0.0915,
-   "topiq_nr": 0.229
+   "topiq_nr": 0.229,
+   "grad": 4.563
   },
   "down00": {
    "musiq": 33.6363,
    "clipiqa": 0.2043,
    "maniqa": 0.1221,
-   "topiq_nr": 0.2614
+   "topiq_nr": 0.2614,
+   "grad": 5.599
   },
   "down01": {
    "musiq": 20.6313,
    "clipiqa": 0.2974,
    "maniqa": 0.3887,
-   "topiq_nr": 0.247
+   "topiq_nr": 0.247,
+   "grad": 0.771
   },
   "down02": {
    "musiq": 25.007,
    "clipiqa": 0.2303,
    "maniqa": 0.2351,
-   "topiq_nr": 0.2453
+   "topiq_nr": 0.2453,
+   "grad": 1.908
   },
   "down03": {
    "musiq": 40.6479,
    "clipiqa": 0.2214,
    "maniqa": 0.1824,
-   "topiq_nr": 0.2968
+   "topiq_nr": 0.2968,
+   "grad": 2.271
   },
   "down04": {
    "musiq": 46.4797,
    "clipiqa": 0.4334,
    "maniqa": 0.4187,
-   "topiq_nr": 0.3034
+   "topiq_nr": 0.3034,
+   "grad": 0.884
   },
   "down05": {
    "musiq": 27.7334,
    "clipiqa": 0.1903,
    "maniqa": 0.1497,
-   "topiq_nr": 0.1554
+   "topiq_nr": 0.1554,
+   "grad": 3.025
   },
   "roam00": {
    "musiq": 39.0611,
    "clipiqa": 0.1945,
    "maniqa": 0.1568,
-   "topiq_nr": 0.222
+   "topiq_nr": 0.222,
+   "grad": 3.27
   },
   "roam01": {
    "musiq": 21.0453,
    "clipiqa": 0.2605,
    "maniqa": 0.2457,
-   "topiq_nr": 0.2412
+   "topiq_nr": 0.2412,
+   "grad": 1.043
   },
   "roam02": {
    "musiq": 29.8147,
    "clipiqa": 0.1766,
    "maniqa": 0.1688,
-   "topiq_nr": 0.1672
+   "topiq_nr": 0.1672,
+   "grad": 3.559
   },
   "roam03": {
    "musiq": 39.9453,
    "clipiqa": 0.205,
    "maniqa": 0.1865,
-   "topiq_nr": 0.2018
+   "topiq_nr": 0.2018,
+   "grad": 3.53
   },
   "roam04": {
    "musiq": 57.9643,
    "clipiqa": 0.2379,
    "maniqa": 0.2821,
-   "topiq_nr": 0.3668
+   "topiq_nr": 0.3668,
+   "grad": 2.185
   },
   "roam05": {
    "musiq": 42.355,
    "clipiqa": 0.2254,
    "maniqa": 0.305,
-   "topiq_nr": 0.3275
+   "topiq_nr": 0.3275,
+   "grad": 1.917
   },
   "roam06": {
    "musiq": 63.8792,
    "clipiqa": 0.361,
    "maniqa": 0.3422,
-   "topiq_nr": 0.4047
+   "topiq_nr": 0.4047,
+   "grad": 2.053
   },
   "roam07": {
    "musiq": 22.077,
    "clipiqa": 0.5684,
    "maniqa": 0.4347,
-   "topiq_nr": 0.4422
+   "topiq_nr": 0.4422,
+   "grad": 0.174
   },
   "roam08": {
    "musiq": 47.115,
    "clipiqa": 0.2411,
    "maniqa": 0.1759,
-   "topiq_nr": 0.2594
+   "topiq_nr": 0.2594,
+   "grad": 3.932
   },
   "roam09": {
    "musiq": 47.0766,
    "clipiqa": 0.2178,
    "maniqa": 0.1937,
-   "topiq_nr": 0.317
+   "topiq_nr": 0.317,
+   "grad": 4.629
   },
   "roam10": {
    "musiq": 46.7113,
    "clipiqa": 0.2661,
    "maniqa": 0.2906,
-   "topiq_nr": 0.3484
+   "topiq_nr": 0.3484,
+   "grad": 2.79
   },
   "roam11": {
    "musiq": 44.6554,
    "clipiqa": 0.2052,
    "maniqa": 0.2111,
-   "topiq_nr": 0.3389
+   "topiq_nr": 0.3389,
+   "grad": 5.171
   },
   "roam12": {
    "musiq": 36.8426,
    "clipiqa": 0.3627,
    "maniqa": 0.3703,
-   "topiq_nr": 0.4013
+   "topiq_nr": 0.4013,
+   "grad": 0.93
   },
   "roam13": {
    "musiq": 40.745,
    "clipiqa": 0.2152,
    "maniqa": 0.2068,
-   "topiq_nr": 0.2063
+   "topiq_nr": 0.2063,
+   "grad": 2.887
   },
   "roam14": {
    "musiq": 57.4739,
    "clipiqa": 0.3646,
    "maniqa": 0.33,
-   "topiq_nr": 0.3794
+   "topiq_nr": 0.3794,
+   "grad": 1.957
   },
   "roam15": {
    "musiq": 34.924,
    "clipiqa": 0.3383,
    "maniqa": 0.3181,
-   "topiq_nr": 0.3144
+   "topiq_nr": 0.3144,
+   "grad": 1.338
   },
   "roam16": {
    "musiq": 26.3612,
    "clipiqa": 0.2576,
    "maniqa": 0.2645,
-   "topiq_nr": 0.3011
+   "topiq_nr": 0.3011,
+   "grad": 1.528
   },
   "roam17": {
    "musiq": 18.1738,
    "clipiqa": 0.2587,
    "maniqa": 0.2782,
-   "topiq_nr": 0.2356
+   "topiq_nr": 0.2356,
+   "grad": 0.862
   },
   "roam18": {
    "musiq": 51.4717,
    "clipiqa": 0.2288,
    "maniqa": 0.1911,
-   "topiq_nr": 0.3317
+   "topiq_nr": 0.3317,
+   "grad": 4.658
   },
   "roam19": {
    "musiq": 37.709,
    "clipiqa": 0.2567,
    "maniqa": 0.2626,
-   "topiq_nr": 0.313
+   "topiq_nr": 0.313,
+   "grad": 2.907
   },
   "roam20": {
    "musiq": 43.2373,
    "clipiqa": 0.2016,
    "maniqa": 0.1825,
-   "topiq_nr": 0.2663
+   "topiq_nr": 0.2663,
+   "grad": 4.113
   },
   "roam21": {
    "musiq": 26.8436,
    "clipiqa": 0.2016,
    "maniqa": 0.2053,
-   "topiq_nr": 0.1925
+   "topiq_nr": 0.1925,
+   "grad": 2.901
   },
   "roam22": {
    "musiq": 28.1845,
    "clipiqa": 0.1895,
    "maniqa": 0.1914,
-   "topiq_nr": 0.2122
+   "topiq_nr": 0.2122,
+   "grad": 2.902
   },
   "roam23": {
    "musiq": 56.9895,
    "clipiqa": 0.2706,
    "maniqa": 0.3331,
-   "topiq_nr": 0.4229
+   "topiq_nr": 0.4229,
+   "grad": 2.021
   },
   "up00": {
    "musiq": 37.3803,
    "clipiqa": 0.3559,
    "maniqa": 0.2576,
-   "topiq_nr": 0.3504
+   "topiq_nr": 0.3504,
+   "grad": 2.03
   },
   "up01": {
    "musiq": 47.1361,
    "clipiqa": 0.2975,
    "maniqa": 0.2811,
-   "topiq_nr": 0.411
+   "topiq_nr": 0.411,
+   "grad": 1.928
   },
   "up02": {
    "musiq": 28.1989,
    "clipiqa": 0.5429,
    "maniqa": 0.3964,
-   "topiq_nr": 0.3977
+   "topiq_nr": 0.3977,
+   "grad": 0.433
   },
   "up03": {
    "musiq": 37.2187,
    "clipiqa": 0.3234,
    "maniqa": 0.2906,
-   "topiq_nr": 0.4353
+   "topiq_nr": 0.4353,
+   "grad": 2.502
   },
   "wall00": {
    "musiq": 48.7802,
    "clipiqa": 0.2679,
    "maniqa": 0.3402,
-   "topiq_nr": 0.4018
+   "topiq_nr": 0.4018,
+   "grad": 1.386
   },
   "wall01": {
    "musiq": 23.3491,
    "clipiqa": 0.2126,
    "maniqa": 0.1992,
-   "topiq_nr": 0.2456
+   "topiq_nr": 0.2456,
+   "grad": 1.967
   },
   "wall02": {
    "musiq": 23.6624,
    "clipiqa": 0.579,
    "maniqa": 0.4322,
-   "topiq_nr": 0.4418
+   "topiq_nr": 0.4418,
+   "grad": 0.189
   },
   "wall03": {
    "musiq": 25.4985,
    "clipiqa": 0.5667,
    "maniqa": 0.4091,
-   "topiq_nr": 0.3965
+   "topiq_nr": 0.3965,
+   "grad": 0.322
   },
   "wall04": {
    "musiq": 45.4566,
    "clipiqa": 0.2311,
    "maniqa": 0.2711,
-   "topiq_nr": 0.3452
+   "topiq_nr": 0.3452,
+   "grad": 1.628
   },
   "wall05": {
    "musiq": 33.2313,
    "clipiqa": 0.2221,
    "maniqa": 0.1597,
-   "topiq_nr": 0.2174
+   "topiq_nr": 0.2174,
+   "grad": 3.491
   },
   "wall06": {
    "musiq": 26.7982,
    "clipiqa": 0.2553,
    "maniqa": 0.2876,
-   "topiq_nr": 0.1505
+   "topiq_nr": 0.1505,
+   "grad": 1.527
   },
   "wall07": {
    "musiq": 33.2799,
    "clipiqa": 0.2286,
    "maniqa": 0.1612,
-   "topiq_nr": 0.25
+   "topiq_nr": 0.25,
+   "grad": 3.022
   },
   "wall08": {
    "musiq": 19.2864,
    "clipiqa": 0.4493,
    "maniqa": 0.3826,
-   "topiq_nr": 0.3078
+   "topiq_nr": 0.3078,
+   "grad": 0.56
   },
   "wall09": {
    "musiq": 34.1937,
    "clipiqa": 0.2285,
    "maniqa": 0.2371,
-   "topiq_nr": 0.2492
+   "topiq_nr": 0.2492,
+   "grad": 2.264
   }
  },
  "against": "results/quality/walkthrough_0_live",
@@ -418,13 +466,16 @@
   "wall08": 0.0333,
   "wall09": 0.0308
  },
+ "flat": [
+  "crouch01",
+  "roam07",
+  "up02",
+  "wall02",
+  "wall03",
+  "wall08"
+ ],
  "worse_combined": [
   "down01",
-  "roam00",
-  "roam07",
-  "roam14",
-  "up02",
-  "wall00",
-  "wall02"
+  "roam00"
  ]
 }

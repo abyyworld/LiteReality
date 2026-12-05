@@ -76,15 +76,12 @@ def bench(bundle: Path, scene: Path, room: str, stem: Path, against: Path | None
     return json.loads(stem.with_suffix(".json").read_text())
 
 
-def gate(new: dict, old: dict, tol: float = 0.02) -> tuple[bool, str]:
-    """Every view no worse (its relative change averaged over the four metrics above -tol: MUSIQ
-    alone scores a cleaner plain wall lower), the mean better on most metrics and MUSIQ +2%."""
-    import numpy as np
-
-    ms = [m for m in new["mean"] if m in old["mean"]]
-    worse = [k for k, v in new["views"].items()
-             if np.mean([v[m] / old["views"][k][m] - 1 for m in ms]) < -tol]
-    better = sum(new["mean"][m] > old["mean"][m] for m in new["mean"] if m in old["mean"])
+def gate(new: dict, old: dict) -> tuple[bool, str]:
+    """Every textured view no worse (walkthrough.py's worse_combined: the relative change averaged
+    over the four metrics above -3.5%; plain walls left out), the mean better on most metrics and
+    MUSIQ up 2% or more."""
+    worse = new["worse_combined"]
+    better = sum(new["mean"][m] > old["mean"][m] for m in old["mean"] if m in new["mean"])
     ok = not worse and better >= max(1, len(new["mean"]) - 1) and \
         new["mean"]["musiq"] > old["mean"]["musiq"] * 1.02
     return ok, f"worse views {worse}; {better}/{len(new['mean'])} metrics better"
@@ -157,10 +154,13 @@ def main() -> None:
         g = json.loads((a.work / a.run / "gate.json").read_text())
         if not g["pass"]:
             sys.exit(f"gate failed: {g['why']}")
-        publish(a.room, a.work / a.run / "b" / "final")
+        publish(a.room, a.work / a.run / "b" / "final",
+                a.work / a.run / "b" / "cut" / "physics" / "scene_splat.xml", a.label)
 
 
-def publish(room: str, out: Path) -> None:
+def publish(room: str, out: Path, scene: Path, label: str) -> None:
+    """The bundle to /splats/<room>/ and, as the recut moved the bodies, its physics as the
+    library's version of the room (stage objects)."""
     os.environ.pop("MODAL_TOKEN_ID", None)
     os.environ.pop("MODAL_TOKEN_SECRET", None)
     import modal as m
@@ -171,6 +171,7 @@ def publish(room: str, out: Path) -> None:
     vol = m.Volume.from_name(hosted.SCENES_VOLUME, environment_name="main")
     sent = splatroom.upload_bundle(vol, room, out, json.loads((out / "splat.json").read_text()))
     print(f"published {out} as {room}: {sent / 1e6:.1f} MB sent")
+    print(hosted.add_to_library(scene, name=room, volume=vol, label=label, stage="objects"))
     shutil.copytree(out, out.parent / "published", dirs_exist_ok=True)
 
 

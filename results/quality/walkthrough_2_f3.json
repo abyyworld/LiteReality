@@ -1,0 +1,459 @@
+{
+ "mean": {
+  "musiq": 40.135,
+  "clipiqa": 0.2957,
+  "maniqa": 0.2784,
+  "topiq_nr": 0.3278
+ },
+ "views": {
+  "crouch00": {
+   "musiq": 37.035,
+   "clipiqa": 0.233,
+   "maniqa": 0.1875,
+   "topiq_nr": 0.2521,
+   "grad": 3.545
+  },
+  "crouch01": {
+   "musiq": 31.4133,
+   "clipiqa": 0.3787,
+   "maniqa": 0.3917,
+   "topiq_nr": 0.3461,
+   "grad": 0.459
+  },
+  "crouch02": {
+   "musiq": 26.5072,
+   "clipiqa": 0.2429,
+   "maniqa": 0.1289,
+   "topiq_nr": 0.1855,
+   "grad": 2.451
+  },
+  "crouch03": {
+   "musiq": 36.8138,
+   "clipiqa": 0.2363,
+   "maniqa": 0.1496,
+   "topiq_nr": 0.288,
+   "grad": 4.217
+  },
+  "down00": {
+   "musiq": 44.6268,
+   "clipiqa": 0.2605,
+   "maniqa": 0.1882,
+   "topiq_nr": 0.3295,
+   "grad": 5.507
+  },
+  "down01": {
+   "musiq": 23.837,
+   "clipiqa": 0.3677,
+   "maniqa": 0.4143,
+   "topiq_nr": 0.3596,
+   "grad": 0.646
+  },
+  "down02": {
+   "musiq": 24.5969,
+   "clipiqa": 0.2329,
+   "maniqa": 0.2433,
+   "topiq_nr": 0.23,
+   "grad": 1.821
+  },
+  "down03": {
+   "musiq": 42.2308,
+   "clipiqa": 0.2254,
+   "maniqa": 0.1995,
+   "topiq_nr": 0.321,
+   "grad": 2.204
+  },
+  "down04": {
+   "musiq": 45.8688,
+   "clipiqa": 0.4946,
+   "maniqa": 0.424,
+   "topiq_nr": 0.3621,
+   "grad": 0.898
+  },
+  "down05": {
+   "musiq": 33.925,
+   "clipiqa": 0.2232,
+   "maniqa": 0.1839,
+   "topiq_nr": 0.2645,
+   "grad": 2.554
+  },
+  "roam00": {
+   "musiq": 44.6067,
+   "clipiqa": 0.2293,
+   "maniqa": 0.1913,
+   "topiq_nr": 0.2779,
+   "grad": 3.097
+  },
+  "roam01": {
+   "musiq": 26.208,
+   "clipiqa": 0.292,
+   "maniqa": 0.2567,
+   "topiq_nr": 0.268,
+   "grad": 1.01
+  },
+  "roam02": {
+   "musiq": 47.0258,
+   "clipiqa": 0.1998,
+   "maniqa": 0.2185,
+   "topiq_nr": 0.2588,
+   "grad": 3.556
+  },
+  "roam03": {
+   "musiq": 48.7244,
+   "clipiqa": 0.2215,
+   "maniqa": 0.2126,
+   "topiq_nr": 0.243,
+   "grad": 3.398
+  },
+  "roam04": {
+   "musiq": 58.0364,
+   "clipiqa": 0.2446,
+   "maniqa": 0.2743,
+   "topiq_nr": 0.3698,
+   "grad": 2.133
+  },
+  "roam05": {
+   "musiq": 47.5457,
+   "clipiqa": 0.2225,
+   "maniqa": 0.3047,
+   "topiq_nr": 0.3257,
+   "grad": 1.878
+  },
+  "roam06": {
+   "musiq": 65.849,
+   "clipiqa": 0.3581,
+   "maniqa": 0.3437,
+   "topiq_nr": 0.4208,
+   "grad": 2.094
+  },
+  "roam07": {
+   "musiq": 23.7856,
+   "clipiqa": 0.5903,
+   "maniqa": 0.4364,
+   "topiq_nr": 0.4453,
+   "grad": 0.154
+  },
+  "roam08": {
+   "musiq": 50.6852,
+   "clipiqa": 0.2264,
+   "maniqa": 0.1979,
+   "topiq_nr": 0.29,
+   "grad": 3.806
+  },
+  "roam09": {
+   "musiq": 52.3778,
+   "clipiqa": 0.2074,
+   "maniqa": 0.2532,
+   "topiq_nr": 0.3721,
+   "grad": 4.503
+  },
+  "roam10": {
+   "musiq": 46.4622,
+   "clipiqa": 0.2741,
+   "maniqa": 0.3016,
+   "topiq_nr": 0.3602,
+   "grad": 2.608
+  },
+  "roam11": {
+   "musiq": 52.5974,
+   "clipiqa": 0.2002,
+   "maniqa": 0.2511,
+   "topiq_nr": 0.3655,
+   "grad": 4.952
+  },
+  "roam12": {
+   "musiq": 38.8741,
+   "clipiqa": 0.3744,
+   "maniqa": 0.39,
+   "topiq_nr": 0.4147,
+   "grad": 0.983
+  },
+  "roam13": {
+   "musiq": 47.4815,
+   "clipiqa": 0.2586,
+   "maniqa": 0.2423,
+   "topiq_nr": 0.3143,
+   "grad": 2.716
+  },
+  "roam14": {
+   "musiq": 62.4473,
+   "clipiqa": 0.4064,
+   "maniqa": 0.3432,
+   "topiq_nr": 0.3943,
+   "grad": 1.967
+  },
+  "roam15": {
+   "musiq": 37.7296,
+   "clipiqa": 0.32,
+   "maniqa": 0.3162,
+   "topiq_nr": 0.3303,
+   "grad": 1.343
+  },
+  "roam16": {
+   "musiq": 28.0477,
+   "clipiqa": 0.2881,
+   "maniqa": 0.291,
+   "topiq_nr": 0.2662,
+   "grad": 1.401
+  },
+  "roam17": {
+   "musiq": 20.7845,
+   "clipiqa": 0.2657,
+   "maniqa": 0.2788,
+   "topiq_nr": 0.2331,
+   "grad": 0.805
+  },
+  "roam18": {
+   "musiq": 57.1876,
+   "clipiqa": 0.2305,
+   "maniqa": 0.222,
+   "topiq_nr": 0.3802,
+   "grad": 4.264
+  },
+  "roam19": {
+   "musiq": 40.3522,
+   "clipiqa": 0.2141,
+   "maniqa": 0.2702,
+   "topiq_nr": 0.3252,
+   "grad": 2.719
+  },
+  "roam20": {
+   "musiq": 52.4464,
+   "clipiqa": 0.2122,
+   "maniqa": 0.2207,
+   "topiq_nr": 0.3055,
+   "grad": 3.909
+  },
+  "roam21": {
+   "musiq": 37.1809,
+   "clipiqa": 0.2369,
+   "maniqa": 0.2257,
+   "topiq_nr": 0.2543,
+   "grad": 2.788
+  },
+  "roam22": {
+   "musiq": 33.6487,
+   "clipiqa": 0.2077,
+   "maniqa": 0.2306,
+   "topiq_nr": 0.3058,
+   "grad": 2.796
+  },
+  "roam23": {
+   "musiq": 58.2729,
+   "clipiqa": 0.2692,
+   "maniqa": 0.3353,
+   "topiq_nr": 0.4263,
+   "grad": 2.055
+  },
+  "up00": {
+   "musiq": 40.4043,
+   "clipiqa": 0.3704,
+   "maniqa": 0.2502,
+   "topiq_nr": 0.328,
+   "grad": 2.054
+  },
+  "up01": {
+   "musiq": 46.7198,
+   "clipiqa": 0.3541,
+   "maniqa": 0.287,
+   "topiq_nr": 0.4153,
+   "grad": 1.904
+  },
+  "up02": {
+   "musiq": 19.5608,
+   "clipiqa": 0.4326,
+   "maniqa": 0.384,
+   "topiq_nr": 0.3576,
+   "grad": 0.465
+  },
+  "up03": {
+   "musiq": 37.7428,
+   "clipiqa": 0.3036,
+   "maniqa": 0.275,
+   "topiq_nr": 0.4237,
+   "grad": 2.214
+  },
+  "wall00": {
+   "musiq": 48.3259,
+   "clipiqa": 0.2826,
+   "maniqa": 0.3367,
+   "topiq_nr": 0.4014,
+   "grad": 1.338
+  },
+  "wall01": {
+   "musiq": 26.8692,
+   "clipiqa": 0.2431,
+   "maniqa": 0.237,
+   "topiq_nr": 0.305,
+   "grad": 1.485
+  },
+  "wall02": {
+   "musiq": 24.4786,
+   "clipiqa": 0.5609,
+   "maniqa": 0.4339,
+   "topiq_nr": 0.4382,
+   "grad": 0.196
+  },
+  "wall03": {
+   "musiq": 24.8321,
+   "clipiqa": 0.5724,
+   "maniqa": 0.4073,
+   "topiq_nr": 0.3971,
+   "grad": 0.342
+  },
+  "wall04": {
+   "musiq": 44.5626,
+   "clipiqa": 0.2288,
+   "maniqa": 0.2716,
+   "topiq_nr": 0.3415,
+   "grad": 1.575
+  },
+  "wall05": {
+   "musiq": 46.9305,
+   "clipiqa": 0.2212,
+   "maniqa": 0.2032,
+   "topiq_nr": 0.306,
+   "grad": 3.365
+  },
+  "wall06": {
+   "musiq": 28.4029,
+   "clipiqa": 0.2642,
+   "maniqa": 0.2998,
+   "topiq_nr": 0.2527,
+   "grad": 1.623
+  },
+  "wall07": {
+   "musiq": 38.8681,
+   "clipiqa": 0.212,
+   "maniqa": 0.2048,
+   "topiq_nr": 0.2886,
+   "grad": 2.851
+  },
+  "wall08": {
+   "musiq": 30.7026,
+   "clipiqa": 0.4637,
+   "maniqa": 0.3905,
+   "topiq_nr": 0.2996,
+   "grad": 0.604
+  },
+  "wall09": {
+   "musiq": 42.8684,
+   "clipiqa": 0.2385,
+   "maniqa": 0.2615,
+   "topiq_nr": 0.2957,
+   "grad": 2.124
+  }
+ },
+ "against": "results/quality/walkthrough_0_live",
+ "worse": {
+  "musiq": [
+   "crouch01",
+   "roam04",
+   "up02",
+   "wall03",
+   "wall04"
+  ],
+  "clipiqa": [
+   "crouch00",
+   "roam03",
+   "roam05",
+   "roam07",
+   "roam08",
+   "roam09",
+   "roam10",
+   "roam11",
+   "roam16",
+   "roam18",
+   "roam19",
+   "roam22",
+   "roam23",
+   "up02",
+   "up03",
+   "wall02",
+   "wall03",
+   "wall07"
+  ],
+  "maniqa": [
+   "roam07",
+   "up02",
+   "up03",
+   "wall00",
+   "wall02"
+  ],
+  "topiq_nr": [
+   "crouch01",
+   "roam04",
+   "roam05",
+   "roam14",
+   "roam16",
+   "up00",
+   "up02",
+   "wall00",
+   "wall02"
+  ]
+ },
+ "delta": {
+  "musiq": 5.7487,
+  "clipiqa": 0.0033,
+  "maniqa": 0.0307,
+  "topiq_nr": 0.0377
+ },
+ "rel": {
+  "crouch00": 0.1984,
+  "crouch01": -0.0168,
+  "crouch02": 0.187,
+  "crouch03": 0.4143,
+  "down00": 0.4004,
+  "down01": 0.1367,
+  "down02": 0.1326,
+  "down03": 0.084,
+  "down04": 0.063,
+  "down05": 0.3941,
+  "roam00": 0.149,
+  "roam01": 0.2719,
+  "roam02": 0.5891,
+  "roam03": 0.177,
+  "roam04": -0.0106,
+  "roam05": 0.0143,
+  "roam06": 0.0376,
+  "roam07": -0.0057,
+  "roam08": 0.1273,
+  "roam09": 0.2133,
+  "roam10": 0.0251,
+  "roam11": 0.1317,
+  "roam12": 0.1119,
+  "roam13": 0.4156,
+  "roam14": 0.0341,
+  "roam15": 0.1036,
+  "roam16": 0.0522,
+  "roam17": 0.135,
+  "roam18": 0.177,
+  "roam19": 0.0515,
+  "roam20": 0.1997,
+  "roam21": 0.3406,
+  "roam22": 0.4253,
+  "roam23": 0.0075,
+  "up00": 0.054,
+  "up01": 0.0494,
+  "up02": -0.1763,
+  "up03": -0.0049,
+  "wall00": -0.0146,
+  "wall01": 0.1821,
+  "wall02": -0.0302,
+  "wall03": -0.0037,
+  "wall04": 0.0229,
+  "wall05": 0.4302,
+  "wall06": 0.2956,
+  "wall07": 0.1595,
+  "wall08": 0.1867,
+  "wall09": 0.1811
+ },
+ "flat": [
+  "crouch01",
+  "roam07",
+  "up02",
+  "wall02",
+  "wall03",
+  "wall08"
+ ],
+ "worse_combined": []
+}
